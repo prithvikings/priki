@@ -19,6 +19,10 @@ SELECT pg_catalog.set_config('test.hardening_invite',
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '70000000-0000-4000-8000-000000000002', true);
 SELECT public.accept_pairing_invitation(current_setting('test.hardening_invite'));
 
+-- The partner accepted the invitation; switch the simulated JWT back to the
+-- memory creator before exercising creator-only Memory policies.
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '70000000-0000-4000-8000-000000000001', true);
+
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '70000000-0000-4000-8000-000000000001', true);
 
