@@ -114,6 +114,11 @@ SELECT extensions.is(
   'accepted invitation is marked as consumed'
 );
 
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  '10000000-0000-4000-8000-000000000003',
+  true
+);
 SELECT extensions.throws_ok(
   pg_catalog.format(
     'SELECT public.accept_pairing_invitation(%L)',
@@ -124,6 +129,11 @@ SELECT extensions.throws_ok(
   'an invitation token cannot be accepted twice'
 );
 
+SELECT pg_catalog.set_config(
+  'request.jwt.claim.sub',
+  '10000000-0000-4000-8000-000000000001',
+  true
+);
 SELECT extensions.throws_ok(
   'SELECT public.create_pairing_invitation()',
   'P0001',
