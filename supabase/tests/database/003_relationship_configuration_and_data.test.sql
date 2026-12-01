@@ -94,6 +94,15 @@ RESET ROLE;
 SELECT extensions.is(current_setting('test.partner_preferences')::integer, 0, 'member preferences remain private to their owner');
 SELECT extensions.is(current_setting('test.partner_moods')::integer, 1, 'partner can read mood while paired');
 
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', true);
+SELECT extensions.throws_ok(
+  $INSERT INTO public.couple_settings (couple_id, timezone)
+    VALUES (current_setting('test.couple_id')::uuid, 'Not/A_Timezone')$,
+  '23514',
+  NULL,
+  'invalid IANA timezones are rejected'
+);
+
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000003', true);
 SELECT extensions.throws_ok(
@@ -102,7 +111,7 @@ SELECT extensions.throws_ok(
     current_setting('test.couple_id'), 'Intrusion', '2027-01-01'
   ),
   '42501',
-  'new row violates row-level security policy for table "important_dates"',
+  'An active couple membership is required',
   'an unrelated user cannot add data to another couple'
 );
 
@@ -110,16 +119,8 @@ SELECT extensions.throws_ok(
   $$INSERT INTO public.member_moods (couple_id, user_id, mood)
     VALUES (current_setting('test.couple_id')::uuid, '20000000-0000-4000-8000-000000000001', 'sad')$$,
   '42501',
-  'new row violates row-level security policy for table "member_moods"',
+  'You can only update your own data in an active couple',
   'a user cannot write another member mood'
-);
-
-SELECT extensions.throws_ok(
-  $$INSERT INTO public.couple_settings (couple_id, timezone)
-    VALUES (current_setting('test.couple_id')::uuid, 'Not/A_Timezone')$$,
-  '23514',
-  NULL,
-  'invalid IANA timezones are rejected'
 );
 
 RESET ROLE;
