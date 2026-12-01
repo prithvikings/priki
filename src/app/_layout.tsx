@@ -13,20 +13,20 @@ export default function RootLayout() {
     <NotificationsProvider>
       <NotesProvider>
         <DatesProfileProvider>
-        <DailyUsProvider>
-          <MemoriesProvider>
-            <AffectionProvider>
-              <StatusBar style="dark" />
-              <Stack screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: colors.background },
-                animation: "fade",
-              }}>
-                <Stack.Screen name="(tabs)" />
-              </Stack>
-            </AffectionProvider>
-          </MemoriesProvider>
-        </DailyUsProvider>
+          <DailyUsProvider>
+            <MemoriesProvider>
+              <AffectionProvider>
+                <StatusBar style="dark" />
+                <Stack screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.background },
+                  animation: "fade",
+                }}>
+                  <Stack.Screen name="(tabs)" />
+                </Stack>
+              </AffectionProvider>
+            </MemoriesProvider>
+          </DailyUsProvider>
         </DatesProfileProvider>
       </NotesProvider>
     </NotificationsProvider>
