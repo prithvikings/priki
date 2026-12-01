@@ -61,6 +61,19 @@ SELECT extensions.is(
   'sender can create an affection event'
 );
 
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000001', true);
+SELECT extensions.throws_ok(
+  $INSERT INTO public.affection_event_reads (event_id, couple_id, recipient_id)
+    VALUES (current_setting('test.affection_event')::uuid,
+      current_setting('test.affection_couple')::uuid,
+      '40000000-0000-4000-8000-000000000002')$,
+  '42501',
+  'Only the affection recipient can mark the event as read',
+  'sender cannot mark the recipient read'
+);
+RESET ROLE;
+
 SELECT extensions.throws_ok(
   $$INSERT INTO public.affection_events (couple_id, sender_id, recipient_id, event_type)
     VALUES (current_setting('test.affection_couple')::uuid,
@@ -104,21 +117,27 @@ RESET ROLE;
 SELECT extensions.is(current_setting('test.sender_reads_after')::integer, 1,
   'sender can see recipient read status');
 
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000001', true);
 SELECT extensions.throws_ok(
-  $$UPDATE public.affection_events SET event_type = 'kiss'
-    WHERE id = current_setting('test.affection_event')::uuid$$,
+  $UPDATE public.affection_events SET event_type = 'kiss'
+    WHERE id = current_setting('test.affection_event')::uuid$,
   '42501',
   'permission denied for table affection_events',
   'affection event log is append-only'
 );
+RESET ROLE;
 
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000002', true);
 SELECT extensions.throws_ok(
-  $$UPDATE public.affection_event_reads SET read_at = pg_catalog.clock_timestamp()
-    WHERE event_id = current_setting('test.affection_event')::uuid$$,
+  $UPDATE public.affection_event_reads SET read_at = pg_catalog.clock_timestamp()
+    WHERE event_id = current_setting('test.affection_event')::uuid$,
   '42501',
   'permission denied for table affection_event_reads',
   'read receipts cannot be altered'
 );
+RESET ROLE;
 
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000001', true);
 WITH inserted_reason AS (
@@ -148,14 +167,17 @@ SELECT extensions.is(
   'member can favorite a custom love reason'
 );
 
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000001', true);
 SELECT extensions.throws_ok(
-  $$INSERT INTO public.love_reason_favorites (reason_id, user_id)
+  $INSERT INTO public.love_reason_favorites (reason_id, user_id)
     VALUES (current_setting('test.love_reason')::uuid,
-      '40000000-0000-4000-8000-000000000002')$$,
+      '40000000-0000-4000-8000-000000000002')$,
   '42501',
   'new row violates row-level security policy for table "love_reason_favorites"',
   'member cannot create a favorite for the partner'
 );
+RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000002', true);
