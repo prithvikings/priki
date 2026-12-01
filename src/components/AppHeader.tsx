@@ -4,11 +4,13 @@ import { colors, spacing } from "@/theme";
 import { Avatar } from "./Avatar";
 import { useRouter } from "expo-router";
 import { PrikiText } from "./PrikiText";
+import { useNotifications } from "@/features/notifications/NotificationsProvider";
 
-type Props = { title?: string; eyebrow?: string; onProfilePress?: () => void };
+type Props = { title?: string; eyebrow?: string; onProfilePress?: () => void; onNotificationPress?: () => void };
 
-export function AppHeader({ title, eyebrow = "A LITTLE CLOSER, EVERY DAY.", onProfilePress }: Props) {
+export function AppHeader({ title, eyebrow = "A LITTLE CLOSER, EVERY DAY.", onProfilePress, onNotificationPress }: Props) {
   const router = useRouter();
+  const { unreadCount } = useNotifications();
   return (
     <View style={styles.row}>
       {eyebrow || title ? <View style={styles.copy}>
@@ -16,10 +18,10 @@ export function AppHeader({ title, eyebrow = "A LITTLE CLOSER, EVERY DAY.", onPr
         {title ? <PrikiText variant="h2" style={styles.title}>{title}</PrikiText> : null}
       </View> : <View style={styles.spacer} />}
       <View style={styles.actions}>
-        <View accessibilityLabel="Notifications" style={styles.notification}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Open notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`} onPress={onNotificationPress ?? (() => router.push("/(tabs)/notifications"))} style={styles.notification} hitSlop={8}>
           <Ionicons name="notifications-outline" size={23} color={colors.text} />
-          <View style={styles.notificationDot} />
-        </View>
+          {unreadCount > 0 ? <View style={styles.notificationDot} /> : null}
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Open profile and settings" onPress={onProfilePress ?? (() => router.push("/(tabs)/profile"))} hitSlop={8}>
           <Avatar initials="A" size={42} accessibilityLabel="Your profile" />
         </Pressable>
