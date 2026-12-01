@@ -136,7 +136,7 @@ async function main() {
   const imageBytes = Uint8Array.from(atob(jpegBase64), c => c.charCodeAt(0));
 
   const metadataResponse = await rest("memory_media", "POST", {
-    couple_id: coupleId, memory_id: memoryId, object_path,
+    couple_id: coupleId, memory_id: memoryId, object_path: objectPath,
     mime_type: "image/jpeg", byte_size: imageBytes.byteLength, width: 1, height: 1,
   }, ownerToken);
   await expectOk("Owner creates media metadata", metadataResponse);
