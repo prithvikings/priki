@@ -40,6 +40,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="milestone" options={{ tabBarButton: () => null, tabBarItemStyle: styles.hiddenItem }} />
       <Tabs.Screen name="profile" options={{ tabBarButton: () => null, tabBarItemStyle: styles.hiddenItem }} />
       <Tabs.Screen name="settings" options={{ tabBarButton: () => null, tabBarItemStyle: styles.hiddenItem }} />
+      <Tabs.Screen name="notifications" options={{ tabBarButton: () => null, tabBarItemStyle: styles.hiddenItem }} />
     </Tabs>
   );
 }
