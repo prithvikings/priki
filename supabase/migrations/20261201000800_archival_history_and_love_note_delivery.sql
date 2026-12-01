@@ -39,7 +39,8 @@ ALTER TABLE public.love_notes
 ALTER TABLE public.love_notes DROP CONSTRAINT love_notes_timestamps_check;
 ALTER TABLE public.love_notes
   ADD CONSTRAINT love_notes_timestamps_check CHECK (
-    (status IN ('draft', 'scheduled', 'cancelled') AND sent_at IS NULL AND delivered_at IS NULL AND opened_at IS NULL)
+    (status IN ('draft', 'scheduled') AND sent_at IS NULL AND delivered_at IS NULL AND opened_at IS NULL)
+    OR (status = 'cancelled' AND delivered_at IS NULL AND opened_at IS NULL)
     OR (status = 'sent' AND sent_at IS NOT NULL AND delivered_at IS NULL AND opened_at IS NULL)
     OR (status = 'delivered' AND sent_at IS NOT NULL AND delivered_at IS NOT NULL AND opened_at IS NULL)
     OR (status = 'opened' AND sent_at IS NOT NULL AND delivered_at IS NOT NULL AND opened_at IS NOT NULL)
@@ -303,7 +304,21 @@ ON public.love_reasons FOR SELECT TO authenticated
 USING (
   is_curated
   OR private.is_current_user_active_couple_member(couple_id)
-  OR private.is_current_user_former_couple_member(couple_id)
+  OR private.is_current_or_former_couple_member(couple_id)
+);
+
+DROP POLICY love_notes_update_sender_or_open_recipient ON public.love_notes;
+CREATE POLICY love_notes_update_sender_or_open_recipient
+ON public.love_notes FOR UPDATE
+USING (
+  private.is_current_user_active_couple_member(couple_id)
+  AND ((sender_id = (SELECT auth.uid()) AND status IN ('draft', 'scheduled'))
+    OR (recipient_id = (SELECT auth.uid()) AND status = 'delivered'))
+)
+WITH CHECK (
+  private.is_current_user_active_couple_member(couple_id)
+  AND ((sender_id = (SELECT auth.uid()) AND status IN ('draft', 'scheduled', 'sent', 'cancelled'))
+    OR (recipient_id = (SELECT auth.uid()) AND status = 'opened'))
 );
 
 DROP POLICY love_notes_select_sender_or_delivered_recipient ON public.love_notes;
