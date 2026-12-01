@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing } from "@/theme";
 import { Avatar } from "./Avatar";
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import { PrikiText } from "./PrikiText";
 import { useNotifications } from "@/features/notifications/NotificationsProvider";
 
@@ -10,6 +10,7 @@ type Props = { title?: string; eyebrow?: string; onProfilePress?: () => void; on
 
 export function AppHeader({ title, eyebrow = "A LITTLE CLOSER, EVERY DAY.", onProfilePress, onNotificationPress }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const { unreadCount } = useNotifications();
   return (
     <View style={styles.row}>
@@ -18,7 +19,7 @@ export function AppHeader({ title, eyebrow = "A LITTLE CLOSER, EVERY DAY.", onPr
         {title ? <PrikiText variant="h2" style={styles.title}>{title}</PrikiText> : null}
       </View> : <View style={styles.spacer} />}
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Open notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`} onPress={onNotificationPress ?? (() => router.push("/(tabs)/notifications"))} style={styles.notification} hitSlop={8}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Open notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`} onPress={onNotificationPress ?? (() => { if (pathname !== "/notifications") router.push("/(tabs)/notifications"); })} style={styles.notification} hitSlop={8}>
           <Ionicons name="notifications-outline" size={23} color={colors.text} />
           {unreadCount > 0 ? <View style={styles.notificationDot} /> : null}
         </Pressable>
