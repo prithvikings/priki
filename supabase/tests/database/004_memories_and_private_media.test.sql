@@ -87,7 +87,7 @@ SELECT extensions.ok(
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000002', true);
 SELECT extensions.ok(
   private.can_access_priki_media_object(
-    current_setting('test.memory_couple') || '/30000000-0000-4000-8000-000000000099.jpg'
+    current_setting('test.memory_couple') || '/30000000-0000-4000-8000-000000000002/30000000-0000-4000-8000-000000000099.jpg'
   ) IS FALSE,
   'partner cannot read an unlinked storage object'
 );
@@ -118,7 +118,6 @@ SELECT extensions.is(
   'partner cannot edit another member memory'
 );
 
-SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', true);
 SELECT extensions.ok(
   private.can_access_priki_media_object(
@@ -126,6 +125,8 @@ SELECT extensions.ok(
   ) IS FALSE,
   'unrelated user cannot access private media'
 );
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', true);
 SELECT pg_catalog.set_config('test.outsider_memories',
   (SELECT pg_catalog.count(*)::text FROM public.memories), true);
 SELECT pg_catalog.set_config('test.outsider_media',
