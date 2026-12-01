@@ -140,7 +140,8 @@ DECLARE
   v_couple_id uuid;
 BEGIN
   v_couple_id := NEW.couple_id;
-  IF NOT private.is_current_user_active_couple_member(v_couple_id) THEN
+  IF auth.uid() IS NOT NULL
+     AND NOT private.is_current_user_active_couple_member(v_couple_id) THEN
     RAISE EXCEPTION 'An active couple membership is required'
       USING ERRCODE = '42501';
   END IF;
@@ -172,8 +173,11 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
 BEGIN
-  IF NEW.user_id IS DISTINCT FROM auth.uid()
-     OR NOT private.is_current_user_active_couple_member(NEW.couple_id) THEN
+  IF auth.uid() IS NOT NULL
+     AND (
+       NEW.user_id IS DISTINCT FROM auth.uid()
+       OR NOT private.is_current_user_active_couple_member(NEW.couple_id)
+     ) THEN
     RAISE EXCEPTION 'You can only update your own data in an active couple'
       USING ERRCODE = '42501';
   END IF;
