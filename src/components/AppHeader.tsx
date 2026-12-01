@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing } from "@/theme";
 import { Avatar } from "./Avatar";
@@ -21,7 +21,7 @@ export function AppHeader({ title, eyebrow = "A LITTLE CLOSER, EVERY DAY.", onPr
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Open notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`} onPress={onNotificationPress ?? (() => { if (pathname !== "/notifications") router.push("/(tabs)/notifications"); })} style={styles.notification} hitSlop={8}>
           <Ionicons name="notifications-outline" size={23} color={colors.text} />
-          {unreadCount > 0 ? <View style={styles.notificationDot} /> : null}
+          {unreadCount > 0 ? <View style={styles.notificationBadge}><Text style={styles.notificationBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Open profile and settings" onPress={onProfilePress ?? (() => router.push("/(tabs)/profile"))} hitSlop={8}>
           <Avatar initials="A" size={42} accessibilityLabel="Your profile" />
@@ -37,7 +37,8 @@ const styles = StyleSheet.create({
   spacer: { flex: 1 },
   actions: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
   notification: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
-  notificationDot: { position: "absolute", top: 4, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.background },
+  notificationBadge: { position: "absolute", top: -1, right: -1, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.accent, borderWidth: 1.5, borderColor: colors.background },
+  notificationBadgeText: { color: colors.white, fontSize: 10, lineHeight: 13, fontWeight: "700", textAlign: "center" },
   eyebrow: { color: colors.accent },
   title: {},
 });
