@@ -107,7 +107,7 @@ BEGIN
   IF v_memory_creator IS NULL
      OR v_memory_creator IS DISTINCT FROM NEW.created_by
      OR v_memory_couple IS DISTINCT FROM NEW.couple_id
-     OR NEW.created_by IS DISTINCT FROM auth.uid()
+     OR (auth.uid() IS NOT NULL AND NEW.created_by IS DISTINCT FROM auth.uid())
      OR NEW.object_path NOT LIKE NEW.couple_id::text || '/' || NEW.created_by::text || '/%' THEN
     RAISE EXCEPTION 'Media must belong to the active memory creator'
       USING ERRCODE = '42501';
@@ -133,7 +133,7 @@ DECLARE
   v_folders text[];
 BEGIN
   v_folders := storage.foldername(p_name);
-  IF pg_catalog.coalesce(pg_catalog.array_length(v_folders, 1), 0) <> 2
+  IF COALESCE(pg_catalog.array_length(v_folders, 1), 0) <> 2
      OR v_folders[1] !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
      OR v_folders[2] !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
      OR storage.filename(p_name) !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|heic)$' THEN
@@ -157,7 +157,7 @@ DECLARE
   v_folders text[];
 BEGIN
   v_folders := storage.foldername(p_name);
-  IF pg_catalog.coalesce(pg_catalog.array_length(v_folders, 1), 0) <> 2
+  IF COALESCE(pg_catalog.array_length(v_folders, 1), 0) <> 2
      OR v_folders[1] !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
      OR v_folders[2] !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
      OR storage.filename(p_name) !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|heic)$' THEN
@@ -244,13 +244,6 @@ WITH CHECK (
   AND private.is_current_user_active_couple_member(couple_id)
 );
 
-CREATE POLICY memories_delete_creator
-ON public.memories FOR DELETE TO authenticated
-USING (
-  created_by = (SELECT auth.uid())
-  AND private.is_current_user_active_couple_member(couple_id)
-);
-
 CREATE POLICY memory_media_select_active_couple
 ON public.memory_media FOR SELECT TO authenticated
 USING (
@@ -318,7 +311,7 @@ USING (
 );
 
 REVOKE ALL ON TABLE public.memories, public.memory_media FROM anon, authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.memories TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.memories TO authenticated;
 GRANT SELECT, INSERT, DELETE ON TABLE public.memory_media TO authenticated;
 GRANT ALL ON TABLE public.memories, public.memory_media TO service_role;
 
