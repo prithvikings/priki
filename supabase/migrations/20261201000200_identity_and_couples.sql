@@ -368,15 +368,14 @@ BEGIN
     'hex'
   );
 
+  -- Read the target couple first, then lock in the same couple -> invitation
+  -- order used by invitation creation/reissue to avoid lock-order deadlocks.
   SELECT invitation.*
   INTO v_invitation
   FROM public.pairing_invitations AS invitation
-  WHERE invitation.token_hash = v_token_hash
-  FOR UPDATE;
+  WHERE invitation.token_hash = v_token_hash;
 
-  IF NOT FOUND
-     OR v_invitation.status <> 'pending'
-     OR v_invitation.expires_at <= pg_catalog.clock_timestamp() THEN
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'Invitation is invalid or expired' USING ERRCODE = 'P0001';
   END IF;
 
@@ -387,6 +386,18 @@ BEGIN
   FOR UPDATE;
 
   IF v_couple_status IS DISTINCT FROM 'active' THEN
+    RAISE EXCEPTION 'Invitation is invalid or expired' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT invitation.*
+  INTO v_invitation
+  FROM public.pairing_invitations AS invitation
+  WHERE invitation.id = v_invitation.id
+  FOR UPDATE;
+
+  IF NOT FOUND
+     OR v_invitation.status <> 'pending'
+     OR v_invitation.expires_at <= pg_catalog.clock_timestamp() THEN
     RAISE EXCEPTION 'Invitation is invalid or expired' USING ERRCODE = 'P0001';
   END IF;
 
@@ -449,6 +460,34 @@ BEGIN
 END;
 $function$;
 
+-- RLS policies call this SECURITY DEFINER helper to avoid recursive
+-- evaluation of couple_members policies when checking partner membership.
+CREATE OR REPLACE FUNCTION private.is_active_couple_member(
+  p_couple_id uuid,
+  p_user_id uuid
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.couple_members AS member
+    JOIN public.couples AS couple
+      ON couple.id = member.couple_id
+    WHERE member.couple_id = p_couple_id
+      AND member.user_id = p_user_id
+      AND member.status = 'active'
+      AND couple.status = 'active'
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION private.is_active_couple_member(uuid, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION private.is_active_couple_member(uuid, uuid)
+  TO authenticated, service_role;
+
 -- RLS: profiles are visible to their owner and their current active partner.
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.couples ENABLE ROW LEVEL SECURITY;
@@ -463,16 +502,10 @@ USING (
   id = (SELECT auth.uid())
   OR EXISTS (
     SELECT 1
-    FROM public.couple_members AS viewer
-    JOIN public.couple_members AS subject
-      ON subject.couple_id = viewer.couple_id
-    JOIN public.couples AS couple
-      ON couple.id = viewer.couple_id
-    WHERE viewer.user_id = (SELECT auth.uid())
-      AND viewer.status = 'active'
-      AND subject.user_id = profiles.id
+    FROM public.couple_members AS subject
+    WHERE subject.user_id = profiles.id
       AND subject.status = 'active'
-      AND couple.status = 'active'
+      AND private.is_active_couple_member(subject.couple_id, (SELECT auth.uid()))
   )
 );
 
@@ -504,16 +537,7 @@ FOR SELECT
 TO authenticated
 USING (
   user_id = (SELECT auth.uid())
-  OR EXISTS (
-    SELECT 1
-    FROM public.couple_members AS viewer
-    JOIN public.couples AS couple
-      ON couple.id = viewer.couple_id
-    WHERE viewer.couple_id = couple_members.couple_id
-      AND viewer.user_id = (SELECT auth.uid())
-      AND viewer.status = 'active'
-      AND couple.status = 'active'
-  )
+  OR private.is_active_couple_member(couple_members.couple_id, (SELECT auth.uid()))
 );
 
 -- Invitations have no client table policies. All access is through narrow RPCs;
