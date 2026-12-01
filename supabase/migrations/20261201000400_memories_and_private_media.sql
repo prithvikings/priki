@@ -213,7 +213,11 @@ VALUES (
   10485760,
   ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/heic']::text[]
 )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE
+SET name = EXCLUDED.name,
+    public = false,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
 
 ALTER TABLE public.memories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.memory_media ENABLE ROW LEVEL SECURITY;
