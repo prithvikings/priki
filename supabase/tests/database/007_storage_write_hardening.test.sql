@@ -23,15 +23,18 @@ SELECT public.accept_pairing_invitation(current_setting('test.hardening_invite')
 -- memory creator before exercising creator-only Memory policies.
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '70000000-0000-4000-8000-000000000001', true);
 
-SET LOCAL ROLE authenticated;
-SELECT pg_catalog.set_config('request.jwt.claim.sub', '70000000-0000-4000-8000-000000000001', true);
-
+-- Create the Memory fixture before switching to the authenticated role.
+-- The dedicated Memories test already exercises the creator INSERT policy;
+-- this test focuses on Storage object authorization and metadata coupling.
 WITH inserted_memory AS (
   INSERT INTO public.memories (couple_id, title, memory_date)
   VALUES (current_setting('test.hardening_couple')::uuid, 'Storage guard test', DATE '2026-12-01')
   RETURNING id
 )
 SELECT pg_catalog.set_config('test.hardening_memory', id::text, true) FROM inserted_memory;
+
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '70000000-0000-4000-8000-000000000001', true);
 
 SELECT pg_catalog.set_config('test.hardening_memory_path',
   current_setting('test.hardening_couple') ||
