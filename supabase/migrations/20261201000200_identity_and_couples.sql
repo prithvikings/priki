@@ -462,9 +462,8 @@ $function$;
 
 -- RLS policies call this SECURITY DEFINER helper to avoid recursive
 -- evaluation of couple_members policies when checking partner membership.
-CREATE OR REPLACE FUNCTION private.is_active_couple_member(
-  p_couple_id uuid,
-  p_user_id uuid
+CREATE OR REPLACE FUNCTION private.is_current_user_active_couple_member(
+  p_couple_id uuid
 )
 RETURNS boolean
 LANGUAGE sql
@@ -478,14 +477,14 @@ AS $function$
     JOIN public.couples AS couple
       ON couple.id = member.couple_id
     WHERE member.couple_id = p_couple_id
-      AND member.user_id = p_user_id
+      AND member.user_id = auth.uid()
       AND member.status = 'active'
       AND couple.status = 'active'
   );
 $function$;
 
-REVOKE ALL ON FUNCTION private.is_active_couple_member(uuid, uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION private.is_active_couple_member(uuid, uuid)
+REVOKE ALL ON FUNCTION private.is_current_user_active_couple_member(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION private.is_current_user_active_couple_member(uuid)
   TO authenticated, service_role;
 
 -- RLS: profiles are visible to their owner and their current active partner.
@@ -505,7 +504,7 @@ USING (
     FROM public.couple_members AS subject
     WHERE subject.user_id = profiles.id
       AND subject.status = 'active'
-      AND private.is_active_couple_member(subject.couple_id, (SELECT auth.uid()))
+      AND private.is_current_user_active_couple_member(subject.couple_id)
   )
 );
 
@@ -537,7 +536,7 @@ FOR SELECT
 TO authenticated
 USING (
   user_id = (SELECT auth.uid())
-  OR private.is_active_couple_member(couple_members.couple_id, (SELECT auth.uid()))
+  OR private.is_current_user_active_couple_member(couple_members.couple_id)
 );
 
 -- Invitations have no client table policies. All access is through narrow RPCs;
