@@ -71,7 +71,7 @@ export default function NotificationsScreen() {
 
   return (
     <ScreenContainer contentStyle={styles.content}>
-      <AppHeader title="Notifications" eyebrow="" />
+      <AppHeader eyebrow="" />
       <View style={styles.intro}>
         <View style={styles.introCopy}>
           <PrikiText variant="display">Little things,</PrikiText>
