@@ -147,14 +147,14 @@ async function main() {
   const ownerDownload = await storage(objectPath, "GET", ownerToken);
   await expectOk("Uploader downloads private image", ownerDownload);
   const ownerBytes = new Uint8Array(await ownerDownload.arrayBuffer());
-  if (ownerBytes.byteLength !== imageBytes.byteLength) throw new Error("Uploader download differs from uploaded image.");
-  console.log("PASS  Uploader receives identical image bytes");
+  if (ownerBytes.byteLength !== imageBytes.byteLength || ownerBytes.some((byte, index) => byte !== imageBytes[index])) throw new Error("Uploader download differs from uploaded image bytes.");
+  console.log("PASS  Uploader receives byte-for-byte identical image");
 
   const partnerDownload = await storage(objectPath, "GET", sessions[1].access_token);
   await expectOk("Active partner downloads shared image", partnerDownload);
   const partnerBytes = new Uint8Array(await partnerDownload.arrayBuffer());
-  if (partnerBytes.byteLength !== imageBytes.byteLength) throw new Error("Partner download differs from uploaded image.");
-  console.log("PASS  Partner receives identical image bytes");
+  if (partnerBytes.byteLength !== imageBytes.byteLength || partnerBytes.some((byte, index) => byte !== imageBytes[index])) throw new Error("Partner download differs from uploaded image bytes.");
+  console.log("PASS  Partner receives byte-for-byte identical image");
 
   const outsiderDownload = await storage(objectPath, "GET", sessions[2].access_token);
   if (outsiderDownload.ok) throw new Error("Outsider unexpectedly downloaded private image.");
