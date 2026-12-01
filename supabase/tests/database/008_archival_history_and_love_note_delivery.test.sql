@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(12);
+SELECT extensions.plan(11);
 
 SELECT extensions.has_function('private','is_current_or_former_couple_member',ARRAY['uuid'],
   'historical membership authorization helper exists');
