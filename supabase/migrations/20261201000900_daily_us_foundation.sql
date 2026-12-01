@@ -203,6 +203,7 @@ DECLARE
   v_day date;
   v_cycle integer;
   v_question public.daily_questions%ROWTYPE;
+  v_prompt public.daily_prompts%ROWTYPE;
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication is required' USING ERRCODE = '28000'; END IF;
   SELECT member.couple_id INTO v_couple
@@ -249,9 +250,8 @@ BEGIN
     couple_id, question_id, local_date, timezone, question_text, category, cycle_number
   ) VALUES (
     v_couple, v_question.id, v_day, v_timezone, v_question.question_text, v_question.category, v_cycle
-  ) RETURNING * INTO v_question;
-  RETURN QUERY SELECT * FROM public.daily_prompts
-    WHERE couple_id = v_couple AND local_date = v_day;
+  ) RETURNING * INTO v_prompt;
+  RETURN NEXT v_prompt;
 END;
 $function$;
 
