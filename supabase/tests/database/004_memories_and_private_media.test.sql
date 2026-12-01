@@ -1,7 +1,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(22);
+SELECT extensions.plan(18);
 
 SELECT extensions.has_table('public', 'memories', 'memories table exists');
 SELECT extensions.has_table('public', 'memory_media', 'memory_media table exists');
@@ -46,11 +46,13 @@ SELECT pg_catalog.set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-0
 SELECT public.accept_pairing_invitation(current_setting('test.memory_invite'));
 
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000001', true);
-INSERT INTO public.memories (couple_id, title, description, memory_date)
-VALUES (current_setting('test.memory_couple')::uuid, 'First trip', 'A lovely weekend', DATE '2026-06-12')
-RETURNING id::text \\gset
-
-SELECT pg_catalog.set_config('test.memory_id', :'id', true);
+WITH inserted_memory AS (
+  INSERT INTO public.memories (couple_id, title, description, memory_date)
+  VALUES (current_setting('test.memory_couple')::uuid, 'First trip', 'A lovely weekend', DATE '2026-06-12')
+  RETURNING id
+)
+SELECT pg_catalog.set_config('test.memory_id', id::text, true)
+FROM inserted_memory;
 
 INSERT INTO public.memory_media (
   couple_id, memory_id, object_path, mime_type, byte_size, width, height
@@ -136,7 +138,7 @@ SELECT extensions.is(
 );
 SELECT extensions.is(
   private.priki_media_path_couple_id('not-a-couple/user/file.jpg'),
-  NULL,
+  NULL::uuid,
   'invalid media object path is rejected safely'
 );
 
