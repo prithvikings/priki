@@ -71,16 +71,12 @@ export default function NotificationsScreen() {
 
   return (
     <ScreenContainer contentStyle={styles.content}>
-      <AppHeader title="Notifications" eyebrow="A LITTLE NOTE FOR YOU" />
+      <AppHeader title="Notifications" eyebrow="" />
       <View style={styles.intro}>
         <View style={styles.introCopy}>
           <PrikiText variant="display">Little things,</PrikiText>
           <PrikiText variant="display" style={styles.accent}>when they happen.</PrikiText>
           <PrikiText variant="caption" style={styles.subtitle}>A quiet place for updates from your little world.</PrikiText>
-        </View>
-        <View style={styles.unreadCount}>
-          <PrikiText variant="h2" style={styles.unreadNumber}>{unreadCount}</PrikiText>
-          <PrikiText variant="caption" style={styles.unreadLabel}>unread</PrikiText>
         </View>
       </View>
 
@@ -122,9 +118,6 @@ const styles = StyleSheet.create({
   introCopy: { flex: 1, gap: 0 },
   accent: { color: colors.accent },
   subtitle: { color: colors.textSecondary, marginTop: spacing.sm, lineHeight: 20 },
-  unreadCount: { width: 68, height: 68, borderRadius: radius.lg, backgroundColor: "#FBEAE8", alignItems: "center", justifyContent: "center" },
-  unreadNumber: { color: colors.accent, lineHeight: 29 },
-  unreadLabel: { color: colors.textSecondary, fontSize: 10 },
   toolbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   filters: { flexDirection: "row", gap: spacing.xs, backgroundColor: colors.surfaceMuted, borderRadius: radius.pill, padding: 4 },
   filter: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill },
