@@ -149,8 +149,10 @@ BEGIN
 END;
 $function$;
 
+-- The default row is inserted by the SECURITY DEFINER couple-creation trigger
+-- before the first membership exists. Only later updates require active membership.
 CREATE TRIGGER couple_settings_require_active_member
-BEFORE INSERT OR UPDATE ON public.couple_settings
+BEFORE UPDATE ON public.couple_settings
 FOR EACH ROW EXECUTE FUNCTION private.assert_active_couple_write();
 
 CREATE TRIGGER important_dates_require_active_member
@@ -230,9 +232,6 @@ ALTER TABLE public.manual_milestones ENABLE ROW LEVEL SECURITY;
 CREATE POLICY couple_settings_active_members
 ON public.couple_settings FOR SELECT TO authenticated
 USING (private.is_current_user_active_couple_member(couple_id));
-CREATE POLICY couple_settings_active_members_insert
-ON public.couple_settings FOR INSERT TO authenticated
-WITH CHECK (private.is_current_user_active_couple_member(couple_id));
 CREATE POLICY couple_settings_active_members_update
 ON public.couple_settings FOR UPDATE TO authenticated
 USING (private.is_current_user_active_couple_member(couple_id))
@@ -317,7 +316,7 @@ REVOKE ALL ON TABLE
   public.manual_milestones
 FROM anon, authenticated;
 
-GRANT SELECT, INSERT, UPDATE ON TABLE public.couple_settings TO authenticated;
+GRANT SELECT, UPDATE ON TABLE public.couple_settings TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
   public.member_preferences,
   public.important_dates,
