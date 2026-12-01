@@ -1,7 +1,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(27);
+SELECT extensions.plan(22);
 
 SELECT extensions.has_table('public', 'couple_settings', 'couple_settings exists');
 SELECT extensions.has_table('public', 'member_preferences', 'member_preferences exists');
@@ -44,6 +44,7 @@ SELECT extensions.is(
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', true);
 SELECT public.accept_pairing_invitation(current_setting('test.relationship_invite'));
 
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', true);
 SELECT pg_catalog.set_config('test.couple_id', current_setting('test.relationship_couple'), true);
 INSERT INTO public.member_preferences (couple_id, user_id, date_format, clock_format)
 VALUES (current_setting('test.couple_id')::uuid, '20000000-0000-4000-8000-000000000001', 'DD/MM/YYYY', '24h');
@@ -93,6 +94,7 @@ RESET ROLE;
 SELECT extensions.is(current_setting('test.partner_preferences')::integer, 0, 'member preferences remain private to their owner');
 SELECT extensions.is(current_setting('test.partner_moods')::integer, 1, 'partner can read mood while paired');
 
+SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000003', true);
 SELECT extensions.throws_ok(
   pg_catalog.format(
@@ -119,6 +121,8 @@ SELECT extensions.throws_ok(
   NULL,
   'invalid IANA timezones are rejected'
 );
+
+RESET ROLE;
 
 SELECT extensions.ok(
   NOT pg_catalog.has_table_privilege('anon', 'public.meetings', 'SELECT'),
