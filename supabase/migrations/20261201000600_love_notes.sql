@@ -162,7 +162,7 @@ CREATE TABLE public.love_note_media (
   CONSTRAINT love_note_media_width_check CHECK (width IS NULL OR width > 0),
   CONSTRAINT love_note_media_height_check CHECK (height IS NULL OR height > 0),
   CONSTRAINT love_note_media_object_path_check CHECK (
-    object_path ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|heic)$'
+    object_path ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|heic)$'
   )
 );
 CREATE INDEX love_note_media_couple_idx ON public.love_note_media (couple_id, created_at DESC);
