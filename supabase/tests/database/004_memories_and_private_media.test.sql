@@ -1,7 +1,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(18);
+SELECT extensions.plan(23);
 
 SELECT extensions.has_table('public', 'memories', 'memories table exists');
 SELECT extensions.has_table('public', 'memory_media', 'memory_media table exists');
@@ -71,6 +71,33 @@ SELECT extensions.is(
   'memory creator can attach an image'
 );
 
+SELECT extensions.ok(
+  private.can_write_priki_media_object(
+    current_setting('test.memory_couple') || '/30000000-0000-4000-8000-000000000001/30000000-0000-4000-8000-000000000099.jpg'
+  ),
+  'uploader can write within their own active couple path'
+);
+SELECT extensions.ok(
+  private.can_access_priki_media_object(
+    current_setting('test.memory_couple') || '/30000000-0000-4000-8000-000000000001/30000000-0000-4000-8000-000000000099.jpg'
+  ),
+  'active couple media reference is readable'
+);
+
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000002', true);
+SELECT extensions.ok(
+  private.can_access_priki_media_object(
+    current_setting('test.memory_couple') || '/30000000-0000-4000-8000-000000000099.jpg'
+  ) IS FALSE,
+  'partner cannot read an unlinked storage object'
+);
+SELECT extensions.ok(
+  private.can_write_priki_media_object(
+    current_setting('test.memory_couple') || '/30000000-0000-4000-8000-000000000001/30000000-0000-4000-8000-000000000099.jpg'
+  ) IS FALSE,
+  'partner cannot write into the other member upload path'
+);
+
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000002', true);
 SELECT pg_catalog.set_config('test.partner_memory_count',
@@ -93,6 +120,12 @@ SELECT extensions.is(
 
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', true);
+SELECT extensions.ok(
+  private.can_access_priki_media_object(
+    current_setting('test.memory_couple') || '/30000000-0000-4000-8000-000000000001/30000000-0000-4000-8000-000000000099.jpg'
+  ) IS FALSE,
+  'unrelated user cannot access private media'
+);
 SELECT pg_catalog.set_config('test.outsider_memories',
   (SELECT pg_catalog.count(*)::text FROM public.memories), true);
 SELECT pg_catalog.set_config('test.outsider_media',
