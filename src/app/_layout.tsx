@@ -6,11 +6,13 @@ import { DailyUsProvider } from "@/features/daily-us/DailyUsProvider";
 import { MemoriesProvider } from "@/features/memories/MemoriesProvider";
 import { AffectionProvider } from "@/features/affection/AffectionProvider";
 import { DatesProfileProvider } from "@/features/dates-profile/DatesProfileProvider";
+import { NotificationsProvider } from "@/features/notifications/NotificationsProvider";
 
 export default function RootLayout() {
   return (
-    <NotesProvider>
-      <DatesProfileProvider>
+    <NotificationsProvider>
+      <NotesProvider>
+        <DatesProfileProvider>
         <DailyUsProvider>
           <MemoriesProvider>
             <AffectionProvider>
@@ -25,7 +27,8 @@ export default function RootLayout() {
             </AffectionProvider>
           </MemoriesProvider>
         </DailyUsProvider>
-      </DatesProfileProvider>
-    </NotesProvider>
+        </DatesProfileProvider>
+      </NotesProvider>
+    </NotificationsProvider>
   );
 }
