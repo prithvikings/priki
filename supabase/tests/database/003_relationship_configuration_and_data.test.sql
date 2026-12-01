@@ -96,8 +96,8 @@ SELECT extensions.is(current_setting('test.partner_moods')::integer, 1, 'partner
 
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', true);
 SELECT extensions.throws_ok(
-  $INSERT INTO public.couple_settings (couple_id, timezone)
-    VALUES (current_setting('test.couple_id')::uuid, 'Not/A_Timezone')$,
+  $$INSERT INTO public.couple_settings (couple_id, timezone)
+    VALUES (current_setting('test.couple_id')::uuid, 'Not/A_Timezone')$$,
   '23514',
   NULL,
   'invalid IANA timezones are rejected'
