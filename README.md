@@ -1,56 +1,234 @@
-# Welcome to your Expo app 👋
+# Priki 💗
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A cozy space for two, built for couples who want to feel a little closer even when they're miles apart.
 
-## Get started
+Priki is a mobile-first couples app prototype focused on small, meaningful interactions: daily conversations, love notes, shared memories, important dates, and little reminders of affection. It is built with **React Native**, **Expo**, **Expo Router**, and **TypeScript**.
 
-1. Install dependencies
+> **Project status:** Frontend prototype. The current implementation uses mock/demo data and in-memory React Context state. A production backend, authentication, partner pairing, cloud synchronization, and durable storage are not configured yet. Changes made during a session are not guaranteed to survive an app restart.
 
-   ```bash
-   npm install
-   ```
+---
 
-2. Start the app
+## Features
 
-   ```bash
-   npx expo start
-   ```
+### 🏡 Home
+- A shared home screen for the couple.
+- Relationship context and important date highlights.
+- Quick access to the app's core spaces.
+- Mood/profile presentation components.
 
-In the output, you'll find options to open the app in a
+### 💬 Daily Us
+- A curated bank of daily conversation prompts.
+- Write and submit an answer to the daily question.
+- Reveal the couple's answers when both are submitted.
+- React to a partner's answer.
+- Skip and revisit the current question.
+- Browse previous daily entries in history.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Daily question selection is based on a **shared couple timezone**. Both partners should see the same question for the same couple-day, even if their device timezones differ. The prototype currently uses a demo couple configuration.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+### 💌 Love Notes
+- Compose notes for your partner.
+- Save notes as drafts.
+- Schedule a note for a future date (prototype UI/state).
+- Edit notes and cancel scheduled notes.
+- Mark notes as favorites or react with a heart.
+- Track note states such as draft, sent, delivered, and opened in the demo experience.
 
-## Get a fresh project
+### 📸 Memories
+- Create memories with a title, description, date, and image reference.
+- Browse the couple's memory collection.
+- Open a memory to view its details.
+- Edit and delete memories created by the current demo user.
 
-When you're ready, run:
+### 🫶 Little Affection
+- Send small affection activities to your partner.
+- View the affection activity list.
+- Keep a personal collection of reasons you love your partner.
+- Add, favorite, delete, and randomly pick a reason from the reasons jar.
+
+### 🗓️ Dates & Milestones
+- Maintain important relationship dates.
+- Set the relationship start date.
+- Add, edit, and remove custom dates.
+- Manage a planned meeting date.
+- Add and manage manual milestones.
+
+### 🔔 Notifications
+- View notification items for app activity.
+- Mark one notification or all notifications as read.
+- Clear the notification list.
+- Unread count is reflected in the app UI.
+
+### 👤 Profile & Settings
+- View and edit the demo couple profile.
+- Manage notification preferences.
+- Configure couple settings, including the shared timezone used by Daily Us.
+
+---
+
+## Tech Stack
+
+| Technology | Usage |
+| --- | --- |
+| [React Native](https://reactnative.dev/) | Cross-platform mobile UI |
+| [Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/) | App development and native tooling |
+| [Expo Router](https://docs.expo.dev/router/introduction/) | File-based navigation |
+| [TypeScript](https://www.typescriptlang.org/) | Type-safe application code |
+| [React Context](https://react.dev/reference/react/useContext) | Feature-level state management |
+| [React Native Reanimated](https://docs.swmansion.com/react-native-reanimated/) | Animations |
+| [React Native Gesture Handler](https://docs.swmansion.com/react-native-gesture-handler/) | Gesture interactions |
+| [Expo Vector Icons](https://icons.expo.fyi/) | Iconography |
+
+The repository includes a **Bun lockfile** (`bun.lock`), so Bun is the preferred package manager for this project.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+Install the following:
+- [Bun](https://bun.sh/) (recommended, to use the committed lockfile)
+- [Node.js](https://nodejs.org/) (required by the JavaScript tooling)
+- [Expo Go](https://expo.dev/go) for device testing, or an Android emulator / iOS simulator
+
+### 1. Clone the repository
 
 ```bash
-npm run reset-project
+git clone https://github.com/prithvikings/priki.git
+cd priki
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+### 2. Install dependencies
 
-### Other setup steps
+```bash
+bun install
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+### 3. Start the development server
 
-## Learn more
+```bash
+bun run start
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Then use the Expo CLI prompts to open the app on a connected device or simulator.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+You can also start a target directly:
 
-## Join the community
+```bash
+bun run android
+bun run ios
+bun run web
+```
 
-Join our community of developers creating universal apps.
+> **Note:** Expo Go only supports the native modules included in the Expo Go client. If a future dependency requires custom native code, create and use an Expo development build.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+---
+
+## Available Scripts
+
+| Command | Description |
+| --- | --- |
+| `bun run start` | Start the Expo development server |
+| `bun run android` | Start the app on an Android emulator/device |
+| `bun run ios` | Start the app on an iOS simulator/device |
+| `bun run web` | Start the web version |
+| `bun run lint` | Run Expo's ESLint checks |
+| `bun run reset-project` | Run the repository's Expo starter reset script |
+
+Additional validation commands:
+
+```bash
+bunx tsc --noEmit
+bunx expo-doctor
+```
+
+---
+
+## Project Structure
+
+The app uses Expo Router. Files inside `src/app/` define routes and layouts; reusable UI and feature logic live outside the route directory.
+
+```text
+.
+├── assets/
+│   └── images/                 # App icon, splash screen, and image assets
+├── src/
+│   ├── app/
+│   │   ├── _layout.tsx         # Root stack and global providers
+│   │   └── (tabs)/
+│   │       ├── _layout.tsx     # Main tab navigation
+│   │       ├── index.tsx       # Home
+│   │       ├── daily-us/       # Daily question and answer history
+│   │       ├── notes/          # Love Notes and note composer
+│   │       ├── memories/       # Memory list, details, create and edit
+│   │       ├── affection/      # Affection activities and reasons jar
+│   │       ├── dates/          # Important dates and meeting details
+│   │       ├── milestone/      # Milestone screens
+│   │       ├── notifications.tsx
+│   │       ├── profile.tsx
+│   │       └── settings.tsx
+│   ├── components/             # Shared UI components
+│   ├── data/                   # Demo couple data
+│   ├── features/
+│   │   ├── affection/          # Affection and reasons state, types, mock data
+│   │   ├── daily-us/           # Question bank, date logic, answers, history
+│   │   ├── dates-profile/      # Profile, settings, dates and milestones
+│   │   ├── memories/            # Memory models, provider and mock data
+│   │   ├── notes/               # Love note models, provider and mock data
+│   │   └── notifications/      # Notification state and actions
+│   └── theme/                  # Colors, typography, spacing and shadows
+├── app.json                    # Expo app configuration
+├── package.json
+├── bun.lock
+└── tsconfig.json
+```
+
+### Architecture Notes
+- **Routes:** Expo Router maps files in `src/app/` to screens and nested layouts.
+- **Shared UI:** Reusable components such as headers, avatars, buttons, cards, and screen containers are in `src/components/`.
+- **Feature modules:** Each feature groups its provider, components, types, utilities, and demo data under `src/features/<feature>/`.
+- **State:** Feature providers expose state and actions through React Context hooks, such as `useDailyUs()`, `useNotes()`, and `useMemories()`.
+- **Theme:** Centralized design tokens are exported from `src/theme/`.
+
+---
+
+## Current Prototype Limitations
+
+The current repository is primarily a client-side prototype. Keep these limitations in mind when evaluating or extending it:
+- **No production backend:** The app does not currently connect to an API or database.
+- **No authentication or real pairing flow:** Couple members and identities are represented by demo data.
+- **In-memory state:** Feature providers use React state. User-created or edited data is not persisted to a database and may reset when the app reloads.
+- **Simulated partner activity:** Some partner responses and activities are demo interactions, not live communication with another device.
+- **No guaranteed push delivery:** The notification feature currently manages an in-app mock notification list; it is not a configured push-notification service.
+- **Scheduled notes are prototype state:** Scheduling is represented in the client-side feature model and does not imply background delivery.
+- **Media handling is not cloud storage:** Memory images and note attachments are represented through local/image references; no upload service is configured.
+
+A production release will need a secure shared data layer, authentication, couple invitation/pairing, persistence, authorization rules, media storage, and real-time or notification infrastructure.
+
+---
+
+## Development Guidelines
+- Keep route components inside `src/app/`.
+- Put reusable components in `src/components/` and feature-specific logic in `src/features/`.
+- Use Expo Router for navigation.
+- Keep design tokens in `src/theme/` instead of scattering colors and spacing values.
+- Use Expo-compatible package versions. Prefer `bunx expo install <package>` when adding Expo or React Native dependencies.
+- Run lint and TypeScript checks before submitting changes.
+
+---
+
+## Contributing
+
+Contributions and improvements are welcome.
+1. Fork the repository.
+2. Create a feature branch.
+3. Make focused changes and test on the relevant platform.
+4. Run the available lint and type-check commands.
+5. Open a pull request with a clear summary and screenshots for UI changes.
+
+---
+
+## License
+
+This project is distributed under the license in the [LICENSE](./LICENSE) file.
