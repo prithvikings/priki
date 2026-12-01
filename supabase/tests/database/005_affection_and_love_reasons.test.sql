@@ -75,10 +75,10 @@ SELECT extensions.throws_ok(
 RESET ROLE;
 
 SELECT extensions.throws_ok(
-  $$q$INSERT INTO public.affection_events (couple_id, sender_id, recipient_id, event_type)
+  $q$INSERT INTO public.affection_events (couple_id, sender_id, recipient_id, event_type)
     VALUES (current_setting('test.affection_couple')::uuid,
       '40000000-0000-4000-8000-000000000002',
-      '40000000-0000-4000-8000-000000000001', 'kiss')$$q$,
+      '40000000-0000-4000-8000-000000000001', 'kiss')$q$,
   '42501',
   'Affection events can only be sent by the current user',
   'sender cannot impersonate the partner'
