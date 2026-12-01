@@ -61,9 +61,15 @@ SELECT extensions.ok(
   'creator can delete their referenced memory media'
 );
 
+-- This test checks Storage authorization after soft deletion, not the
+-- client-side Memory UPDATE policy. Perform the fixture state change as the
+-- database owner, then restore the authenticated role for the remaining checks.
+RESET ROLE;
 UPDATE public.memories
 SET deleted_at = pg_catalog.clock_timestamp()
 WHERE id = current_setting('test.hardening_memory')::uuid;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '70000000-0000-4000-8000-000000000001', true);
 
 SELECT extensions.ok(
   NOT private.can_upload_priki_media_object(current_setting('test.hardening_memory_path')),
