@@ -114,6 +114,15 @@ DECLARE
   v_local_date date;
   v_timezone text;
 BEGIN
+  IF TG_OP = 'UPDATE' AND (
+    NEW.id IS DISTINCT FROM OLD.id
+    OR NEW.prompt_id IS DISTINCT FROM OLD.prompt_id
+    OR NEW.couple_id IS DISTINCT FROM OLD.couple_id
+    OR NEW.user_id IS DISTINCT FROM OLD.user_id
+    OR NEW.submitted_at IS DISTINCT FROM OLD.submitted_at
+  ) THEN
+    RAISE EXCEPTION 'Daily Us answer identity is immutable' USING ERRCODE = '23514';
+  END IF;
   IF NEW.user_id IS DISTINCT FROM auth.uid() THEN
     RAISE EXCEPTION 'You can only submit your own Daily Us answer' USING ERRCODE = '42501';
   END IF;
