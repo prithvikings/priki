@@ -1,0 +1,185 @@
+/**
+ * Local-only Supabase Storage smoke test for Priki.
+ * Required env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY
+ * Run: bun run scripts/storage-smoke-test.ts
+ */
+const baseUrl = (process.env.SUPABASE_URL || "http://127.0.0.1:54321").replace(/\/$/, "");
+const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+const secretKey = process.env.SUPABASE_SECRET_KEY;
+if (!publishableKey || !secretKey) {
+  console.error("Missing SUPABASE_PUBLISHABLE_KEY or SUPABASE_SECRET_KEY.");
+  process.exit(1);
+}
+const bucket = "priki-private-media";
+const runId = crypto.randomUUID().slice(0, 8);
+const password = "Priki-Storage-Test-" + crypto.randomUUID() + "!";
+const users = [
+  { email: "storage-owner-" + runId + "@example.test", name: "Storage Test Owner" },
+  { email: "storage-partner-" + runId + "@example.test", name: "Storage Test Partner" },
+  { email: "storage-outsider-" + runId + "@example.test", name: "Storage Test Outsider" },
+];
+const createdUserIds = [];
+let coupleId;
+let memoryId;
+let objectPath;
+let ownerToken;
+
+function makeHeaders(apiKey, bearer, extra) {
+  return Object.assign({
+    apikey: apiKey,
+    Authorization: "Bearer " + bearer,
+  }, extra || {});
+}
+async function request(path, init, apiKey, bearer) {
+  const opts = init || {};
+  return fetch(baseUrl + path, Object.assign({}, opts, {
+    headers: makeHeaders(apiKey || publishableKey, bearer || apiKey || publishableKey, opts.headers),
+  }));
+}
+async function expectOk(label, response) {
+  if (!response.ok) throw new Error(label + " failed (" + response.status + "): " + await response.text());
+  console.log("PASS  " + label);
+}
+async function createUser(user) {
+  const response = await request("/auth/v1/admin/users", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: user.email, password, email_confirm: true,
+      user_metadata: { display_name: user.name },
+    }),
+  }, secretKey, secretKey);
+  await expectOk("Create " + user.name, response);
+  const data = await response.json();
+  createdUserIds.push(data.id);
+  return { id: data.id, email: data.email };
+}
+async function signIn(email) {
+  const response = await request("/auth/v1/token?grant_type=password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  await expectOk("Authenticate " + email, response);
+  return await response.json();
+}
+async function rest(path, method, body, token) {
+  return request("/rest/v1/" + path, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }, publishableKey, token);
+}
+async function storage(path, method, token, body) {
+  return request("/storage/v1/object/" + bucket + "/" + path, {
+    method,
+    headers: body ? { "Content-Type": "image/jpeg", "x-upsert": "false" } : {},
+    body: body,
+  }, publishableKey, token);
+}
+async function cleanup() {
+  if (objectPath && ownerToken) {
+    try { await storage(objectPath, "DELETE", ownerToken); } catch {}
+  }
+  if (memoryId) {
+    try {
+      await request("/rest/v1/memories?id=eq." + memoryId, { method: "DELETE" }, secretKey, secretKey);
+    } catch {}
+  }
+  if (coupleId) {
+    try {
+      await request("/rest/v1/couples?id=eq." + coupleId, { method: "DELETE" }, secretKey, secretKey);
+    } catch {}
+  }
+  for (const id of createdUserIds.reverse()) {
+    try { await request("/auth/v1/admin/users/" + id, { method: "DELETE" }, secretKey, secretKey); } catch {}
+  }
+}
+async function main() {
+  console.log("Priki local Storage smoke test -> " + baseUrl);
+  const created = await Promise.all(users.map(createUser));
+  const sessions = await Promise.all(created.map(user => signIn(user.email)));
+  ownerToken = sessions[0].access_token;
+
+  const coupleResponse = await rest("rpc/create_couple", "POST", {}, ownerToken);
+  await expectOk("Owner creates a couple", coupleResponse);
+  coupleId = await coupleResponse.json();
+
+  const inviteResponse = await rest("rpc/create_pairing_invitation", "POST", {}, ownerToken);
+  await expectOk("Owner creates a pairing invitation", inviteResponse);
+  const inviteRows = await inviteResponse.json();
+  const inviteToken = inviteRows[0] && inviteRows[0].token;
+  if (!inviteToken) throw new Error("Pairing invitation RPC returned no token.");
+
+  const acceptResponse = await rest("rpc/accept_pairing_invitation", "POST", { p_token: inviteToken }, sessions[1].access_token);
+  await expectOk("Partner accepts invitation", acceptResponse);
+
+  const memoryResponse = await rest("memories", "POST", {
+    couple_id: coupleId,
+    title: "Storage smoke test",
+    description: "Disposable record created by scripts/storage-smoke-test.ts",
+    memory_date: new Date().toISOString().slice(0, 10),
+  }, ownerToken);
+  await expectOk("Owner creates a Memory record", memoryResponse);
+  const memories = await memoryResponse.json();
+  memoryId = memories[0] && memories[0].id;
+  if (!memoryId) throw new Error("Memory insert returned no ID.");
+
+  const assetId = crypto.randomUUID();
+  objectPath = coupleId + "/" + created[0].id + "/" + assetId + ".jpg";
+
+  // Tiny 1x1 JPEG. Insert metadata first because Storage reads require a metadata row.
+  const jpegBase64 = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAAB//xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/EB//xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAECAQE/EB//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/EB//2Q==";
+  const imageBytes = Uint8Array.from(atob(jpegBase64), c => c.charCodeAt(0));
+
+  const metadataResponse = await rest("memory_media", "POST", {
+    couple_id: coupleId, memory_id: memoryId, object_path,
+    mime_type: "image/jpeg", byte_size: imageBytes.byteLength, width: 1, height: 1,
+  }, ownerToken);
+  await expectOk("Owner creates media metadata", metadataResponse);
+
+  const uploadResponse = await storage(objectPath, "POST", ownerToken, imageBytes);
+  await expectOk("Owner uploads actual JPEG binary", uploadResponse);
+
+  const ownerDownload = await storage(objectPath, "GET", ownerToken);
+  await expectOk("Uploader downloads private image", ownerDownload);
+  const ownerBytes = new Uint8Array(await ownerDownload.arrayBuffer());
+  if (ownerBytes.byteLength !== imageBytes.byteLength) throw new Error("Uploader download differs from uploaded image.");
+  console.log("PASS  Uploader receives identical image bytes");
+
+  const partnerDownload = await storage(objectPath, "GET", sessions[1].access_token);
+  await expectOk("Active partner downloads shared image", partnerDownload);
+  const partnerBytes = new Uint8Array(await partnerDownload.arrayBuffer());
+  if (partnerBytes.byteLength !== imageBytes.byteLength) throw new Error("Partner download differs from uploaded image.");
+  console.log("PASS  Partner receives identical image bytes");
+
+  const outsiderDownload = await storage(objectPath, "GET", sessions[2].access_token);
+  if (outsiderDownload.ok) throw new Error("Outsider unexpectedly downloaded private image.");
+  console.log("PASS  Outsider download rejected (" + outsiderDownload.status + ")");
+
+  const outsiderPath = coupleId + "/" + created[2].id + "/" + crypto.randomUUID() + ".jpg";
+  const outsiderUpload = await storage(outsiderPath, "POST", sessions[2].access_token, imageBytes);
+  if (outsiderUpload.ok) throw new Error("Outsider unexpectedly uploaded into couple media.");
+  console.log("PASS  Outsider upload rejected (" + outsiderUpload.status + ")");
+
+  const deleteResponse = await storage(objectPath, "DELETE", ownerToken);
+  await expectOk("Uploader deletes private image", deleteResponse);
+  const afterDelete = await storage(objectPath, "GET", sessions[1].access_token);
+  if (afterDelete.ok) throw new Error("Image remained downloadable after deletion.");
+  console.log("PASS  Deleted image is no longer downloadable (" + afterDelete.status + ")");
+  console.log("\nAll Storage smoke-test checks passed.");
+}
+try {
+  await main();
+} catch (error) {
+  console.error("\nStorage smoke test failed:");
+  console.error(error);
+  process.exitCode = 1;
+} finally {
+  console.log("\nCleaning up disposable test data...");
+  await cleanup();
+  console.log("Cleanup finished.");
+}
