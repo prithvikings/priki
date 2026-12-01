@@ -1,0 +1,4 @@
+# Local Supabase CLI configuration for Priki.
+# This file contains no project secrets or remote project credentials.
+
+project_id = "priki"
