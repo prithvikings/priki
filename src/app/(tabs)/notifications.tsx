@@ -71,7 +71,7 @@ export default function NotificationsScreen() {
 
   return (
     <ScreenContainer contentStyle={styles.content}>
-      <AppHeader title="Notifications" eyebrow="A LITTLE NOTE FOR YOU" onNotificationPress={() => undefined} />
+      <AppHeader title="Notifications" eyebrow="A LITTLE NOTE FOR YOU" />
       <View style={styles.intro}>
         <View style={styles.introCopy}>
           <PrikiText variant="display">Little things,</PrikiText>
