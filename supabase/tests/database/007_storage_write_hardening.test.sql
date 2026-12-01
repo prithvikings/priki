@@ -61,8 +61,9 @@ SELECT extensions.ok(
   'creator can delete their referenced memory media'
 );
 
--- Soft-delete this fixture as the database owner. This test is checking
--- Storage authorization after deletion, not the client-side Memory update RLS.
+-- This test checks Storage authorization after soft deletion, not the
+-- client-side Memory UPDATE policy. Perform the fixture state change as the
+-- database owner, then restore the authenticated role for the remaining checks.
 RESET ROLE;
 UPDATE public.memories
 SET deleted_at = pg_catalog.clock_timestamp()
