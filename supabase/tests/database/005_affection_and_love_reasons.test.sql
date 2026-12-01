@@ -174,7 +174,7 @@ SELECT extensions.throws_ok(
     VALUES (current_setting('test.love_reason')::uuid,
       '40000000-0000-4000-8000-000000000002')$q$,
   '42501',
-  'new row violates row-level security policy for table "love_reason_favorites"',
+  'You can only favorite reasons available to you',
   'member cannot create a favorite for the partner'
 );
 RESET ROLE;
