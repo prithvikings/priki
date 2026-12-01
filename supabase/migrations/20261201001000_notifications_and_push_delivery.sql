@@ -308,7 +308,8 @@ WITH CHECK (user_id = (SELECT auth.uid()));
 REVOKE ALL ON TABLE public.notification_preferences, public.notifications,
   public.push_tokens, public.notification_deliveries FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.notification_preferences TO authenticated;
-GRANT SELECT, UPDATE ON public.notifications TO authenticated;
+GRANT SELECT ON public.notifications TO authenticated;
+GRANT UPDATE (read_at, dismissed_at) ON public.notifications TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.push_tokens TO authenticated;
 GRANT ALL ON public.notification_preferences, public.notifications,
   public.push_tokens, public.notification_deliveries TO service_role;
