@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(12);
+SELECT extensions.plan(14);
 
 SELECT extensions.has_table('public','daily_questions','Daily Us question bank exists');
 SELECT extensions.has_table('public','daily_prompts','couple-day prompts exist');
