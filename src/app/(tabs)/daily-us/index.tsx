@@ -47,7 +47,7 @@ export default function DailyUsScreen() {
 
       <View style={styles.progressBlock}>
         <View style={styles.progressHeading}>
-          <PrikiText variant="title">Today's little check-in</PrikiText>
+          <PrikiText variant="title">Today&apos;s little check-in</PrikiText>
           <PrikiText variant="caption">{progressLabel}</PrikiText>
         </View>
         <View style={styles.peopleRow}>
@@ -85,7 +85,7 @@ export default function DailyUsScreen() {
               <View style={styles.savedHeading}><Ionicons name="checkmark-circle" size={18} color={colors.success}/><PrikiText variant="title">Your answer is saved</PrikiText></View>
               <PrikiText variant="body" style={styles.savedAnswer}>{currentEntry.currentUserAnswer}</PrikiText>
               <SecondaryButton title="Edit your answer" onPress={()=>{setEditing(true);setSaved(false);}}/>
-              <View style={styles.waiting}><Ionicons name="hourglass-outline" size={17} color={colors.accent}/><PrikiText variant="caption" style={styles.waitingText}>Your partner's answer stays tucked away until you have both answered.</PrikiText></View>
+              <View style={styles.waiting}><Ionicons name="hourglass-outline" size={17} color={colors.accent}/><PrikiText variant="caption" style={styles.waitingText}>Your partner&apos;s answer stays tucked away until you have both answered.</PrikiText></View>
             </SurfaceCard>
           ) : (
             <View style={styles.composerWrap}>
@@ -122,7 +122,7 @@ export default function DailyUsScreen() {
       ) : null}
 
       <View style={styles.historyLink}>
-        <View style={styles.historyCopy}><PrikiText variant="title">Little moments we've shared</PrikiText><PrikiText variant="caption">Revisit previous questions and answers.</PrikiText></View>
+        <View style={styles.historyCopy}><PrikiText variant="title">Little moments we&apos;ve shared</PrikiText><PrikiText variant="caption">Revisit previous questions and answers.</PrikiText></View>
         <Pressable accessibilityRole="button" onPress={()=>router.push("/(tabs)/daily-us/history")} style={styles.historyButton}><PrikiText variant="button" style={styles.historyButtonText}>View history</PrikiText><Ionicons name="chevron-forward" size={17} color={colors.accent}/></Pressable>
       </View>
     </ScreenContainer>
