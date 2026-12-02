@@ -1,5 +1,5 @@
 import { Image, StyleSheet, View, type ImageSourcePropType, type ViewStyle } from "react-native";
-import { colors, radius, typography } from "@/theme";
+import { colors, typography } from "@/theme";
 import { PrikiText } from "./PrikiText";
 
 type Props = {
