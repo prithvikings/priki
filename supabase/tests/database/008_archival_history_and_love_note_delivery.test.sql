@@ -61,8 +61,8 @@ SELECT extensions.ok(
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000001',true);
 SELECT extensions.throws_ok(
-  $INSERT INTO public.memories(couple_id,title,memory_date)
-    VALUES(current_setting('test.archive_couple')::uuid,'Must be denied',DATE '2026-12-02')$,
+  $$INSERT INTO public.memories(couple_id,title,memory_date)
+    VALUES(current_setting('test.archive_couple')::uuid,'Must be denied',DATE '2026-12-02')$$,
   '42501', NULL,
   'former member cannot create a new Memory after archival'
 );
