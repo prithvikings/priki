@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(13);
+SELECT extensions.plan(14);
 
 SELECT extensions.has_function('private','is_current_or_former_couple_member',ARRAY['uuid'],
   'historical membership authorization helper exists');
@@ -36,6 +36,13 @@ RESET ROLE;
 SELECT pg_catalog.set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000001',true);
 SELECT extensions.ok(public.archive_couple(current_setting('test.archive_couple')::uuid),
   'active member can archive their couple');
+
+SELECT pg_catalog.set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000002',true);
+SELECT extensions.ok(
+  NOT public.archive_couple(current_setting('test.archive_couple')::uuid),
+  'repeat archive request by the former partner is idempotent'
+);
+SELECT pg_catalog.set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000001',true);
 
 SELECT extensions.is(
   (SELECT pg_catalog.count(*)::integer FROM public.love_notes
