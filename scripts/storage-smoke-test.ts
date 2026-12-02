@@ -18,11 +18,11 @@ const users = [
   { email: "storage-partner-" + runId + "@example.test", name: "Storage Test Partner" },
   { email: "storage-outsider-" + runId + "@example.test", name: "Storage Test Outsider" },
 ];
-const createdUserIds = [];
-let coupleId;
-let memoryId;
-let objectPath;
-let ownerToken;
+const createdUserIds: string[] = [];
+let coupleId: string | null = null;
+let memoryId: string | null = null;
+let objectPath: string | null = null;
+let ownerToken: string | null = null;
 
 function makeHeaders(apiKey, bearer, extra) {
   return Object.assign({
