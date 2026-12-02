@@ -24,23 +24,25 @@ let memoryId: string | null = null;
 let objectPath: string | null = null;
 let ownerToken: string | null = null;
 
-function makeHeaders(apiKey, bearer, extra) {
-  return Object.assign({
+function makeHeaders(apiKey: string, bearer: string, extra?: HeadersInit): Headers {
+  const headers = new Headers({
     apikey: apiKey,
     Authorization: "Bearer " + bearer,
-  }, extra || {});
+  });
+  new Headers(extra).forEach((value, key) => headers.set(key, value));
+  return headers;
 }
-async function request(path, init, apiKey, bearer) {
-  const opts = init || {};
-  return fetch(baseUrl + path, Object.assign({}, opts, {
-    headers: makeHeaders(apiKey || publishableKey, bearer || apiKey || publishableKey, opts.headers),
-  }));
+async function request(path: string, init: RequestInit = {}, apiKey?: string, bearer?: string): Promise<Response> {
+  return fetch(baseUrl + path, {
+    ...init,
+    headers: makeHeaders(apiKey ?? publishableKey!, bearer ?? apiKey ?? publishableKey!, init.headers),
+  });
 }
-async function expectOk(label, response) {
+async function expectOk(label: string, response: Response): Promise<void> {
   if (!response.ok) throw new Error(label + " failed (" + response.status + "): " + await response.text());
   console.log("PASS  " + label);
 }
-async function createUser(user) {
+async function createUser(user: { email: string; name: string }): Promise<{ id: string; email: string }> {
   const response = await request("/auth/v1/admin/users", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -54,7 +56,7 @@ async function createUser(user) {
   createdUserIds.push(data.id);
   return { id: data.id, email: data.email };
 }
-async function signIn(email) {
+async function signIn(email: string): Promise<{ access_token: string }> {
   const response = await request("/auth/v1/token?grant_type=password", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -63,7 +65,7 @@ async function signIn(email) {
   await expectOk("Authenticate " + email, response);
   return await response.json();
 }
-async function rest(path, method, body, token) {
+async function rest(path: string, method: string, body: unknown, token: string): Promise<Response> {
   return request("/rest/v1/" + path, {
     method,
     headers: {
@@ -73,7 +75,7 @@ async function rest(path, method, body, token) {
     body: body === undefined ? undefined : JSON.stringify(body),
   }, publishableKey, token);
 }
-async function storage(path, method, token, body) {
+async function storage(path: string, method: string, token: string, body?: BodyInit): Promise<Response> {
   return request("/storage/v1/object/" + bucket + "/" + path, {
     method,
     headers: body ? { "Content-Type": "image/jpeg", "x-upsert": "false" } : {},
