@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import { PrikiText } from "@/components/PrikiText";
-import { colors, radius } from "@/theme";
+import { radius } from "@/theme";
 
 export function MemoryArtwork({ imageRef, style }: { imageRef: string | null; style?: ViewStyle }) {
   const cafe = imageRef === "mock-cafe";
