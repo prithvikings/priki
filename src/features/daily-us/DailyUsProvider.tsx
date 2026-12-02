@@ -64,10 +64,6 @@ export function DailyUsProvider({ children }: PropsWithChildren) {
     return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    setEntries((current) => current[todayKey] ? current : { ...current, [todayKey]: createEntry(todayKey) });
-  }, [todayKey]);
-
   const currentEntry = useMemo(() => toView(entries[todayKey] ?? createEntry(todayKey)), [entries, todayKey]);
 
   const submitAnswer = useCallback((text: string) => {
