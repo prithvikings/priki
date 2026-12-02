@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(11);
+SELECT extensions.plan(13);
 
 SELECT extensions.has_function('private','is_current_or_former_couple_member',ARRAY['uuid'],
   'historical membership authorization helper exists');
@@ -41,6 +41,24 @@ SELECT extensions.is(
   (SELECT pg_catalog.count(*)::integer FROM public.love_notes
    WHERE couple_id=current_setting('test.archive_couple')::uuid AND status='cancelled'),
   2,'archival cancels scheduled and sent-but-undelivered notes');
+
+SELECT extensions.ok(
+  NOT public.deliver_love_note((
+    SELECT id FROM public.love_notes
+    WHERE couple_id=current_setting('test.archive_couple')::uuid
+      AND body='A pending sent note'
+  )),
+  'a stale delivery job cannot deliver a note cancelled by archival'
+);
+
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000001',true);
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.memories
+   WHERE couple_id=current_setting('test.archive_couple')::uuid),1,
+  'former member can read history but cannot add a new Memory'
+);
+RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000001',true);
