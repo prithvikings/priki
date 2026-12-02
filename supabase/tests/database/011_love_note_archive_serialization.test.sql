@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(3);
+SELECT extensions.plan(4);
 
 SELECT extensions.has_function('private','lock_active_couple_for_love_note',ARRAY[]::text[],
   'Love Note mutations serialize on the parent couple row');
