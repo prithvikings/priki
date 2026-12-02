@@ -5,7 +5,7 @@ import type { DailyQuestion } from "./types";
 export const SHARED_COUPLE_TIMEZONE = mockCouple.relationship.timezone;
 export const DEMO_COUPLE_ID = "priki-demo-couple";
 
-export function getCoupleDateKey(now: Date = new Date(), timeZone = SHARED_COUPLE_TIMEZONE) {
+export function getCoupleDateKey(now: Date = new Date(), timeZone: string = SHARED_COUPLE_TIMEZONE) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
