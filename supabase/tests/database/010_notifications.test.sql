@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(12);
+SELECT extensions.plan(11);
 
 SELECT extensions.has_column('public','notification_deliveries','lease_token',
   'notification deliveries have fencing tokens');
