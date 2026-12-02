@@ -27,7 +27,7 @@ export default function DailyUsHistoryDetailScreen() {
           <AnswerCard name={mockCouple.partner.name} initials={mockCouple.partner.initials} answer={entry.partnerAnswer??""} isCurrentUser={false} reacted={entry.currentUserReactedToPartner}/>
         </View>
       ) : (
-        <SurfaceCard style={styles.empty}><Ionicons name="leaf-outline" size={23} color={colors.accent}/><PrikiText variant="title">{entry.skipped?"A question left for another time":"This question wasn&apos;t answered by both of you"}</PrikiText><PrikiText variant="caption" style={styles.note}>Every day doesn&apos;t need an answer. This moment stays here without a score or a streak.</PrikiText></SurfaceCard>
+        <SurfaceCard style={styles.empty}><Ionicons name="leaf-outline" size={23} color={colors.accent}/><PrikiText variant="title">{entry.skipped?"A question left for another time":"This question wasn't answered by both of you"}</PrikiText><PrikiText variant="caption" style={styles.note}>Every day doesn&apos;t need an answer. This moment stays here without a score or a streak.</PrikiText></SurfaceCard>
       )}
     </ScreenContainer>
   );
