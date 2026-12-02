@@ -21,7 +21,9 @@ const users = [
 const createdUserIds: string[] = [];
 let coupleId: string | null = null;
 let memoryId: string | null = null;
+let noteId: string | null = null;
 let objectPath: string | null = null;
+let noteObjectPath: string | null = null;
 let ownerToken: string | null = null;
 
 function makeHeaders(apiKey: string, bearer: string, extra?: HeadersInit): Headers {
@@ -75,16 +77,34 @@ async function rest(path: string, method: string, body: unknown, token: string):
     body: body === undefined ? undefined : JSON.stringify(body),
   }, publishableKey, token);
 }
-async function storage(path: string, method: string, token: string, body?: BodyInit): Promise<Response> {
+async function storage(
+  path: string,
+  method: string,
+  token: string,
+  body?: BodyInit,
+  upsert = false,
+): Promise<Response> {
   return request("/storage/v1/object/" + bucket + "/" + path, {
     method,
-    headers: body ? { "Content-Type": "image/jpeg", "x-upsert": "false" } : {},
-    body: body,
+    headers: body ? { "Content-Type": "image/jpeg", "x-upsert": String(upsert) } : {},
+    body,
   }, publishableKey, token);
 }
 async function cleanup() {
-  if (objectPath && ownerToken) {
-    try { await storage(objectPath, "DELETE", ownerToken); } catch {}
+  if (noteObjectPath) {
+    try {
+      await request("/storage/v1/object/" + bucket + "/" + noteObjectPath, { method: "DELETE" }, secretKey, secretKey);
+    } catch {}
+  }
+  if (objectPath) {
+    try {
+      await request("/storage/v1/object/" + bucket + "/" + objectPath, { method: "DELETE" }, secretKey, secretKey);
+    } catch {}
+  }
+  if (noteId) {
+    try {
+      await request("/rest/v1/love_notes?id=eq." + noteId, { method: "DELETE" }, secretKey, secretKey);
+    } catch {}
   }
   if (memoryId) {
     try {
@@ -171,8 +191,105 @@ async function main() {
   await expectOk("Uploader deletes private image", deleteResponse);
   const afterDelete = await storage(objectPath, "GET", sessions[1].access_token);
   if (afterDelete.ok) throw new Error("Image remained downloadable after deletion.");
-  console.log("PASS  Deleted image is no longer downloadable (" + afterDelete.status + ")");
-  console.log("\nAll Storage smoke-test checks passed.");
+  console.log("PASS  Deleted Memory image is no longer downloadable (" + afterDelete.status + ")");
+
+  // Love Note media follows its own lifecycle: private to the sender while a
+  // draft, immutable after sending, visible to the recipient after delivery,
+  // and historically readable after archival while its parent note exists.
+  const noteResponse = await rest("love_notes", "POST", {
+    couple_id: coupleId,
+    recipient_id: created[1].id,
+    title: "Storage lifecycle test",
+    body: "Disposable Love Note created by the Storage smoke test.",
+    status: "draft",
+  }, ownerToken);
+  await expectOk("Owner creates a draft Love Note", noteResponse);
+  const notes = await noteResponse.json();
+  noteId = notes[0] && notes[0].id;
+  if (!noteId) throw new Error("Love Note insert returned no ID.");
+
+  noteObjectPath = coupleId + "/" + created[0].id + "/" + crypto.randomUUID() + ".jpg";
+  const noteMetadataResponse = await rest("love_note_media", "POST", {
+    couple_id: coupleId,
+    note_id: noteId,
+    object_path: noteObjectPath,
+    mime_type: "image/jpeg",
+    byte_size: imageBytes.byteLength,
+    width: 1,
+    height: 1,
+  }, ownerToken);
+  await expectOk("Owner creates draft Love Note media metadata", noteMetadataResponse);
+
+  const noteUpload = await storage(noteObjectPath, "POST", ownerToken, imageBytes);
+  await expectOk("Owner uploads Love Note attachment", noteUpload);
+  const noteOwnerDownload = await storage(noteObjectPath, "GET", ownerToken);
+  await expectOk("Sender downloads draft Love Note attachment", noteOwnerDownload);
+
+  const draftRecipientDownload = await storage(noteObjectPath, "GET", sessions[1].access_token);
+  if (draftRecipientDownload.ok) throw new Error("Recipient unexpectedly accessed a draft Love Note attachment.");
+  console.log("PASS  Recipient cannot download a draft Love Note attachment (" + draftRecipientDownload.status + ")");
+
+  const overwriteDraft = await storage(noteObjectPath, "POST", ownerToken, imageBytes, true);
+  await expectOk("Sender can replace attachment while Love Note is a draft", overwriteDraft);
+
+  const sendNote = await rest("love_notes?id=eq." + noteId, "PATCH", { status: "sent" }, ownerToken);
+  await expectOk("Sender transitions Love Note to sent", sendNote);
+
+  const overwriteSent = await storage(noteObjectPath, "POST", ownerToken, imageBytes, true);
+  if (overwriteSent.ok) throw new Error("Sender unexpectedly overwrote an attachment after sending the Love Note.");
+  console.log("PASS  Sent Love Note attachment cannot be overwritten (" + overwriteSent.status + ")");
+
+  const deleteSent = await storage(noteObjectPath, "DELETE", ownerToken);
+  if (deleteSent.ok) throw new Error("Sender unexpectedly deleted an attachment after sending the Love Note.");
+  console.log("PASS  Sent Love Note attachment cannot be deleted (" + deleteSent.status + ")");
+
+  const sentRecipientDownload = await storage(noteObjectPath, "GET", sessions[1].access_token);
+  if (sentRecipientDownload.ok) throw new Error("Recipient unexpectedly accessed an undelivered Love Note attachment.");
+  console.log("PASS  Recipient cannot download a sent but undelivered attachment (" + sentRecipientDownload.status + ")");
+
+  const deliveryResponse = await request("/rest/v1/rpc/deliver_love_note", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ p_note_id: noteId }),
+  }, secretKey, secretKey);
+  await expectOk("Trusted worker delivers Love Note", deliveryResponse);
+  if (await deliveryResponse.json() !== true) throw new Error("Delivery RPC did not confirm the Love Note transition.");
+
+  const deliveredRecipientDownload = await storage(noteObjectPath, "GET", sessions[1].access_token);
+  await expectOk("Recipient downloads delivered Love Note attachment", deliveredRecipientDownload);
+  const deliveredBytes = new Uint8Array(await deliveredRecipientDownload.arrayBuffer());
+  if (deliveredBytes.byteLength !== imageBytes.byteLength || deliveredBytes.some((byte, index) => byte !== imageBytes[index])) {
+    throw new Error("Recipient download differs from uploaded Love Note attachment bytes.");
+  }
+  console.log("PASS  Recipient receives byte-for-byte identical Love Note attachment");
+
+  const archiveResponse = await rest("rpc/archive_couple", "POST", { p_couple_id: coupleId }, ownerToken);
+  await expectOk("Owner archives the couple", archiveResponse);
+  if (await archiveResponse.json() !== true) throw new Error("Archive RPC did not confirm archival.");
+
+  const formerSenderDownload = await storage(noteObjectPath, "GET", ownerToken);
+  await expectOk("Former sender retains historical attachment access after archival", formerSenderDownload);
+  const formerRecipientDownload = await storage(noteObjectPath, "GET", sessions[1].access_token);
+  await expectOk("Former recipient retains delivered attachment access after archival", formerRecipientDownload);
+  const archivedOutsiderDownload = await storage(noteObjectPath, "GET", sessions[2].access_token);
+  if (archivedOutsiderDownload.ok) throw new Error("Outsider unexpectedly accessed archived Love Note attachment.");
+  console.log("PASS  Outsider remains blocked from archived Love Note attachment (" + archivedOutsiderDownload.status + ")");
+
+  const parentDelete = await request("/rest/v1/love_notes?id=eq." + noteId, { method: "DELETE" }, secretKey, secretKey);
+  await expectOk("Service role deletes Love Note parent record", parentDelete);
+  const metadataCheck = await request("/rest/v1/love_note_media?object_path=eq." + encodeURIComponent(noteObjectPath) + "&select=id", {
+    method: "GET",
+  }, secretKey, secretKey);
+  await expectOk("Service role verifies cascaded Love Note media metadata deletion", metadataCheck);
+  const remainingMetadata = await metadataCheck.json();
+  if (remainingMetadata.length !== 0) throw new Error("Love Note media metadata remained after parent deletion.");
+
+  const afterParentDeleteSender = await storage(noteObjectPath, "GET", ownerToken);
+  if (afterParentDeleteSender.ok) throw new Error("Attachment remained downloadable after its parent Love Note was deleted.");
+  const afterParentDeleteRecipient = await storage(noteObjectPath, "GET", sessions[1].access_token);
+  if (afterParentDeleteRecipient.ok) throw new Error("Recipient could download attachment after parent Love Note deletion.");
+  console.log("PASS  Parent deletion removes attachment access for both former partners");
+  console.log("\nAll Memory and Love Note Storage smoke-test checks passed.");
 }
 try {
   await main();
