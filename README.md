@@ -128,7 +128,7 @@ The publishable key is safe to include in a client app when Row Level Security a
 bun add @supabase/supabase-js react-native-url-polyfill
 ```
 
-`expo-sqlite` is already part of this project and supplies the persistent `localStorage` adapter used by the Supabase client. The Bun lockfile will be updated when dependencies are installed.
+`expo-sqlite` is already part of this project and supplies the persistent `localStorage` adapter used by the Supabase client. The Bun lockfile will be updated when dependencies are installed. This is persistent SQLite-backed storage, **not encrypted storage**. Treat it as the initial development adapter; before production, decide and implement the app's at-rest protection strategy for refresh tokens rather than assuming SQLite encryption.
 
 ### 5. Start the development server
 
