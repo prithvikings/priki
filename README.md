@@ -204,6 +204,26 @@ The app uses Expo Router. Files inside `src/app/` define routes and layouts; reu
 └── tsconfig.json
 ```
 
+### Authentication foundation
+
+The current auth layer is exposed through `AuthProvider` and the `useAuth()` hook. It supports:
+- Email/password registration with a display name stored as Supabase user metadata.
+- Email/password sign-in.
+- Local-device sign-out.
+- Session restoration and auth-state updates.
+- A loading status and a separate session-initialization error.
+- User-facing messages for common credential, verification, password, rate-limit, and connectivity errors.
+
+Example usage from a component inside the root provider:
+
+```tsx
+const { user, status, signUp, signIn, signOut } = useAuth();
+```
+
+Registration passes `display_name` in user metadata. The existing database trigger creates the corresponding `public.profiles` row; the client must not insert a second profile. When email confirmation is enabled in Supabase, registration may return without a session and `requiresEmailConfirmation` will be true.
+
+This checkpoint deliberately does not add login/register screens or route guards. Those belong to later checkpoints after identity and relationship resolution are implemented.
+
 ### Architecture Notes
 - **Routes:** Expo Router maps files in `src/app/` to screens and nested layouts.
 - **Shared UI:** Reusable components such as headers, avatars, buttons, cards, and screen containers are in `src/components/`.
