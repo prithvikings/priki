@@ -46,12 +46,15 @@ export async function updateDraftLoveNote(
     entityType: 'love_note', entityId: input.id, operation: 'update',
     payload: input, createdAt: context.now,
   }, async ({ database }) => {
-    await database.runAsync(
+    const result = await database.runAsync(
       `UPDATE love_notes SET title=?,body=?,updated_at=?,version=version+1
        WHERE id=? AND couple_id=? AND sender_id=? AND status='draft';`,
       input.title.trim(), input.body.trim(), context.now,
       input.id, context.coupleId, context.userId,
     );
+    if (result.changes === 0) {
+      throw new Error('Only the sender can update a Love Note while it is a draft.');
+    }
   });
 }
 
@@ -61,11 +64,14 @@ export async function cancelScheduledLoveNote(db: AppDatabase, context: Reposito
     entityType: 'love_note', entityId: id, operation: 'update',
     payload: { id, status: 'draft', scheduled_for: null }, createdAt: context.now,
   }, async ({ database }) => {
-    await database.runAsync(
+    const result = await database.runAsync(
       `UPDATE love_notes SET status='draft',scheduled_for=NULL,updated_at=?,version=version+1
        WHERE id=? AND couple_id=? AND sender_id=? AND status='scheduled';`,
       context.now, id, context.coupleId, context.userId,
     );
+    if (result.changes === 0) {
+      throw new Error('Only the sender can cancel a scheduled Love Note.');
+    }
   });
 }
 
@@ -81,11 +87,14 @@ export async function markReceivedLoveNoteOpened(
     entityType: 'love_note_open', entityId: id, operation: 'create',
     payload: { id, recipientId: context.userId }, createdAt: context.now,
   }, async ({ database }) => {
-    await database.runAsync(
+    const result = await database.runAsync(
       `UPDATE love_notes SET status='opened',opened_at=?,updated_at=?,version=version+1
        WHERE id=? AND couple_id=? AND recipient_id=? AND status='delivered';`,
       context.now, context.now, id, context.coupleId, context.userId,
     );
+    if (result.changes === 0) {
+      throw new Error('Only the recipient can open a delivered Love Note.');
+    }
   });
 }
 
