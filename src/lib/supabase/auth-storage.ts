@@ -6,7 +6,7 @@ import { bytesToUtf8, utf8ToBytes } from '@noble/ciphers/utils';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-const ENCRYPTION_KEY_SUFFIX = ':encryption-key';
+const ENCRYPTION_KEY_SUFFIX = '__encryption_key';
 const NONCE_LENGTH = 12;
 const SECURE_STORE_OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.WHEN_UNLOCKED,
