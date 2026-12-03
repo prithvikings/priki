@@ -44,10 +44,13 @@ export async function markAffectionRead(
     operation: 'create', payload: { eventId, coupleId: context.coupleId, recipientId: context.userId },
     createdAt: context.now,
   }, async ({ database }) => {
-    await database.runAsync(
+    const result = await database.runAsync(
       'INSERT INTO affection_event_reads(event_id,couple_id,recipient_id,read_at) SELECT id,couple_id,recipient_id,? FROM affection_events WHERE id=? AND couple_id=? AND recipient_id=? ON CONFLICT(event_id) DO NOTHING;',
       context.now, eventId, context.coupleId, context.userId,
     );
+    if (result.changes === 0) {
+      throw new Error('Affection event is not available to this recipient or was already read.');
+    }
   });
 }
 
