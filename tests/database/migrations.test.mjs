@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { runMigrations } from '../../src/database/migrate.ts';
+import { commitLocalMutation } from '../../src/sync/outbox.repository.ts';
 
 function createDatabaseAdapter() {
   const sqlite = new Database(':memory:');
@@ -100,6 +101,59 @@ describe('local SQLite migrations', () => {
 
     expect(table).toBeNull();
     expect(ledgerCount).toBe(0);
+    database.sqlite.close();
+  });
+
+  test('commits a local row and outbox operation atomically and does not replay duplicates', async () => {
+    const database = createDatabaseAdapter();
+    await runMigrations(database);
+    let mutationCount = 0;
+    const input = {
+      operationId: 'operation-1',
+      entityType: 'important_date',
+      entityId: 'date-1',
+      operation: 'create',
+      payload: { id: 'date-1', title: 'Anniversary' },
+      createdAt: '2026-12-03T00:00:00.000Z',
+    };
+    const mutate = async ({ database: db }) => {
+      mutationCount += 1;
+      await db.runAsync(
+        `INSERT INTO profiles (id, display_name, created_at, updated_at)
+         VALUES ('user-1', 'You', 'now', 'now');`,
+      );
+      return 'created';
+    };
+
+    expect(await commitLocalMutation(database, input, mutate)).toBe('created');
+    expect(await commitLocalMutation(database, input, mutate)).toBeNull();
+    expect(mutationCount).toBe(1);
+    expect(database.sqlite.query('SELECT COUNT(*) AS count FROM sync_outbox').get().count).toBe(1);
+    database.sqlite.close();
+  });
+
+  test('rolls back the feature mutation when its outbox insert fails', async () => {
+    const database = createDatabaseAdapter();
+    await runMigrations(database);
+    const input = {
+      operationId: 'operation-bad',
+      entityType: 'profile',
+      entityId: 'user-1',
+      operation: 'create',
+      payload: { id: 'user-1' },
+      createdAt: '2026-12-03T00:00:00.000Z',
+    };
+
+    await expect(commitLocalMutation(database, input, async ({ database: db }) => {
+      await db.runAsync(
+        `INSERT INTO profiles (id, display_name, created_at, updated_at)
+         VALUES ('user-1', 'You', 'now', 'now');`,
+      );
+      throw new Error('simulate failure before outbox insert');
+    })).rejects.toThrow('simulate failure');
+
+    expect(database.sqlite.query('SELECT COUNT(*) AS count FROM profiles').get().count).toBe(0);
+    expect(database.sqlite.query('SELECT COUNT(*) AS count FROM sync_outbox').get().count).toBe(0);
     database.sqlite.close();
   });
 
