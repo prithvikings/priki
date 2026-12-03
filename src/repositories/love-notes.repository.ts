@@ -27,11 +27,11 @@ export async function createLoveNote(
     operation: 'create', payload, createdAt: context.now,
   }, async ({ database }) => {
     await database.runAsync(
-      `INSERT INTO love_notes (id,couple_id,sender_id,recipient_id,title,body,status,scheduled_for,created_at,updated_at,version)
-       VALUES (?,?,?,?,?,?,?,?,?,?,1);`,
+      `INSERT INTO love_notes (id,couple_id,sender_id,recipient_id,title,body,status,scheduled_for,sent_at,created_at,updated_at,version)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,1);`,
       input.id, context.coupleId, context.userId, input.recipientId,
       input.title.trim(), input.body.trim(), input.status, input.scheduledFor ?? null,
-      context.now, context.now,
+      input.status === 'sent' ? context.now : null, context.now, context.now,
     );
   });
 }
