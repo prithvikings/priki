@@ -1,14 +1,18 @@
 import 'react-native-get-random-values';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { gcm } from '@noble/ciphers/aes';
+import { bytesToUtf8, utf8ToBytes } from '@noble/ciphers/utils';
 import * as SecureStore from 'expo-secure-store';
-import * as aesjs from 'aes-js';
 import { Platform } from 'react-native';
 
 const ENCRYPTION_KEY_SUFFIX = ':encryption-key';
+const NONCE_LENGTH = 12;
 const SECURE_STORE_OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.WHEN_UNLOCKED,
 };
+
+const encryptionKeyPromises = new Map<string, Promise<Uint8Array>>();
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -26,16 +30,45 @@ function fromHex(value: string): Uint8Array {
   return bytes;
 }
 
+async function getOrCreateEncryptionKey(storageKey: string): Promise<Uint8Array> {
+  const secureKeyName = `${storageKey}${ENCRYPTION_KEY_SUFFIX}`;
+  const existingKey = await SecureStore.getItemAsync(secureKeyName, SECURE_STORE_OPTIONS);
+
+  if (existingKey) {
+    const keyBytes = fromHex(existingKey);
+    if (keyBytes.length !== 32) {
+      throw new Error('The stored Supabase session encryption key is invalid.');
+    }
+    return keyBytes;
+  }
+
+  const newKey = globalThis.crypto.getRandomValues(new Uint8Array(32));
+  await SecureStore.setItemAsync(secureKeyName, toHex(newKey), SECURE_STORE_OPTIONS);
+  return newKey;
+}
+
 /**
- * Supabase auth storage for native platforms.
+ * Supabase Auth storage.
  *
- * The session payload lives in AsyncStorage encrypted with a fresh AES-256
- * key for each write. The key itself is kept in the OS-backed SecureStore.
- * This avoids SecureStore's platform payload-size limits.
+ * Native: session payloads are encrypted with AES-256-GCM and stored in
+ * AsyncStorage. The encryption key is stored separately in the OS-backed
+ * SecureStore, avoiding SecureStore's payload-size limits.
  *
- * On web, use browser localStorage because Expo SecureStore is native-only.
+ * Web: browser localStorage is used because SecureStore is native-only.
  */
 class EncryptedSessionStorage {
+  private getEncryptionKey(storageKey: string): Promise<Uint8Array> {
+    const pending = encryptionKeyPromises.get(storageKey);
+    if (pending) return pending;
+
+    const next = getOrCreateEncryptionKey(storageKey).catch((error: unknown) => {
+      encryptionKeyPromises.delete(storageKey);
+      throw error;
+    });
+    encryptionKeyPromises.set(storageKey, next);
+    return next;
+  }
+
   async getItem(key: string): Promise<string | null> {
     if (Platform.OS === 'web') {
       return globalThis.localStorage.getItem(key);
@@ -44,23 +77,21 @@ class EncryptedSessionStorage {
     const encryptedValue = await AsyncStorage.getItem(key);
     if (encryptedValue === null) return null;
 
-    const encryptionKeyHex = await SecureStore.getItemAsync(
-      `${key}${ENCRYPTION_KEY_SUFFIX}`,
-      SECURE_STORE_OPTIONS,
-    );
-
-    if (!encryptionKeyHex) {
-      throw new Error(
-        'The Supabase session encryption key is missing. The stored session cannot be decrypted safely.',
-      );
+    const separatorIndex = encryptedValue.indexOf(':');
+    if (separatorIndex <= 0) {
+      throw new Error('Stored Supabase session data has an invalid format.');
     }
 
-    const cipher = new aesjs.ModeOfOperation.ctr(
-      fromHex(encryptionKeyHex),
-      new aesjs.Counter(1),
-    );
-    const decryptedBytes = cipher.decrypt(fromHex(encryptedValue));
-    return aesjs.utils.utf8.fromBytes(decryptedBytes);
+    const nonce = fromHex(encryptedValue.slice(0, separatorIndex));
+    const ciphertext = fromHex(encryptedValue.slice(separatorIndex + 1));
+
+    if (nonce.length !== NONCE_LENGTH) {
+      throw new Error('Stored Supabase session nonce is invalid.');
+    }
+
+    const encryptionKey = await this.getEncryptionKey(key);
+    const plaintext = gcm(encryptionKey, nonce).decrypt(ciphertext);
+    return bytesToUtf8(plaintext);
   }
 
   async setItem(key: string, value: string): Promise<void> {
@@ -69,25 +100,11 @@ class EncryptedSessionStorage {
       return;
     }
 
-    const encryptionKey = globalThis.crypto.getRandomValues(new Uint8Array(32));
-    const cipher = new aesjs.ModeOfOperation.ctr(
-      encryptionKey,
-      new aesjs.Counter(1),
-    );
-    const encryptedBytes = cipher.encrypt(aesjs.utils.utf8.toBytes(value));
-    const encryptedValue = toHex(encryptedBytes);
+    const encryptionKey = await this.getEncryptionKey(key);
+    const nonce = globalThis.crypto.getRandomValues(new Uint8Array(NONCE_LENGTH));
+    const ciphertext = gcm(encryptionKey, nonce).encrypt(utf8ToBytes(value));
 
-    // Store the key first. If writing the ciphertext fails, remove the new key
-    // so a stale ciphertext is never paired with the wrong key.
-    const secureKey = `${key}${ENCRYPTION_KEY_SUFFIX}`;
-    await SecureStore.setItemAsync(secureKey, toHex(encryptionKey), SECURE_STORE_OPTIONS);
-
-    try {
-      await AsyncStorage.setItem(key, encryptedValue);
-    } catch (error) {
-      await SecureStore.deleteItemAsync(secureKey, SECURE_STORE_OPTIONS).catch(() => undefined);
-      throw error;
-    }
+    await AsyncStorage.setItem(key, `${toHex(nonce)}:${toHex(ciphertext)}`);
   }
 
   async removeItem(key: string): Promise<void> {
@@ -101,6 +118,7 @@ class EncryptedSessionStorage {
       `${key}${ENCRYPTION_KEY_SUFFIX}`,
       SECURE_STORE_OPTIONS,
     );
+    encryptionKeyPromises.delete(key);
   }
 }
 
