@@ -68,8 +68,9 @@ describe('typed feature repositories', () => {
     const opened = db.sqlite.query("SELECT status,opened_at FROM love_notes WHERE id='incoming'").get();
     expect(opened.status).toBe('opened');
     expect(opened.opened_at).toBe(context.now);
-    await expect(updateDraftLoveNote(db, context, { id: 'incoming', title: 'Changed', body: 'Changed' })).resolves.toBeUndefined();
+    await expect(updateDraftLoveNote(db, context, { id: 'incoming', title: 'Changed', body: 'Changed' })).rejects.toThrow('Only the sender can update a Love Note while it is a draft.');
     expect(db.sqlite.query("SELECT body FROM love_notes WHERE id='incoming'").get().body).toBe('Hello');
+    expect(db.sqlite.query("SELECT COUNT(*) AS count FROM sync_outbox WHERE entity_id='incoming' AND operation='update'").get().count).toBe(0);
     db.sqlite.close();
   });
 
@@ -86,8 +87,9 @@ describe('typed feature repositories', () => {
   test('affection reads can only be recorded by the recipient', async () => {
     const db = await seededDatabase();
     await sendAffection(db, context, { id: 'affection-1', recipientId: 'user-b', type: 'hug' });
-    await markAffectionRead(db, context, 'affection-1');
+    await expect(markAffectionRead(db, context, 'affection-1')).rejects.toThrow('Affection event is not available to this recipient or was already read.');
     expect(db.sqlite.query('SELECT COUNT(*) AS count FROM affection_event_reads').get().count).toBe(0);
+    expect(db.sqlite.query("SELECT COUNT(*) AS count FROM sync_outbox WHERE entity_id='affection-1' AND operation='create'").get().count).toBe(1);
     const recipientContext = { ...context, userId: 'user-b' };
     await markAffectionRead(db, recipientContext, 'affection-1');
     expect(db.sqlite.query('SELECT COUNT(*) AS count FROM affection_event_reads').get().count).toBe(1);
