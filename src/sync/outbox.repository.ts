@@ -6,6 +6,11 @@ export interface LocalMutationContext {
   now: string;
 }
 
+type ImmutableOperation = Pick<
+  SyncOutboxRow,
+  'entity_type' | 'entity_id' | 'operation' | 'payload_json' | 'base_version' | 'created_at'
+>;
+
 function assertOperation(input: SyncOperationInput): void {
   if (!input.operationId.trim() || !input.entityType.trim() || !input.entityId.trim()) {
     throw new Error('Outbox operation ID, entity type, and entity ID are required.');
@@ -15,31 +20,56 @@ function assertOperation(input: SyncOperationInput): void {
   }
 }
 
+function matchesOperation(
+  existing: ImmutableOperation,
+  input: SyncOperationInput,
+  serializedPayload: string,
+): boolean {
+  return existing.entity_type === input.entityType
+    && existing.entity_id === input.entityId
+    && existing.operation === input.operation
+    && existing.payload_json === serializedPayload
+    && existing.base_version === (input.baseVersion ?? null)
+    && existing.created_at === input.createdAt;
+}
+
 /**
  * Persists a feature mutation and its outbox record in the same SQLite
  * transaction. A failure in either write rolls back both writes.
  *
- * Callers must generate operationId once and retain it for retries. Reusing
- * an ID is idempotent only when every immutable operation field matches.
+ * Returns null when the exact operation ID was already committed. In that
+ * case the mutation is not re-applied. Reusing an ID for different content
+ * throws instead of silently dropping a write.
  */
 export async function commitLocalMutation<T>(
   database: AppDatabase,
   input: SyncOperationInput,
   mutate: (context: LocalMutationContext) => Promise<T>,
-): Promise<T> {
+): Promise<T | null> {
   assertOperation(input);
-  let result!: T;
+  let result: T | null = null;
 
   await database.withTransactionAsync(async () => {
-    result = await mutate({ database, now: input.createdAt });
-
     const serializedPayload = JSON.stringify(input.payload);
-    const inserted = await database.runAsync(
+    const existing = await database.getFirstAsync<ImmutableOperation>(
+      `SELECT entity_type, entity_id, operation, payload_json, base_version, created_at
+       FROM sync_outbox WHERE operation_id = ?;`,
+      input.operationId,
+    );
+
+    if (existing) {
+      if (!matchesOperation(existing, input, serializedPayload)) {
+        throw new Error(`Outbox operation ID collision: ${input.operationId}`);
+      }
+      return;
+    }
+
+    result = await mutate({ database, now: input.createdAt });
+    await database.runAsync(
       `INSERT INTO sync_outbox (
         operation_id, entity_type, entity_id, operation, payload_json,
         base_version, status, attempt_count, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?)
-      ON CONFLICT(operation_id) DO NOTHING;`,
+      ) VALUES (?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?);`,
       input.operationId,
       input.entityType,
       input.entityId,
@@ -49,29 +79,6 @@ export async function commitLocalMutation<T>(
       input.createdAt,
       input.createdAt,
     );
-
-    if (inserted.changes === 0) {
-      const existing = await database.getFirstAsync<Pick<
-        SyncOutboxRow,
-        'entity_type' | 'entity_id' | 'operation' | 'payload_json' | 'base_version' | 'created_at'
-      >>(
-        `SELECT entity_type, entity_id, operation, payload_json, base_version, created_at
-         FROM sync_outbox WHERE operation_id = ?;`,
-        input.operationId,
-      );
-
-      const matches = existing
-        && existing.entity_type === input.entityType
-        && existing.entity_id === input.entityId
-        && existing.operation === input.operation
-        && existing.payload_json === serializedPayload
-        && existing.base_version === (input.baseVersion ?? null)
-        && existing.created_at === input.createdAt;
-
-      if (!matches) {
-        throw new Error(`Outbox operation ID collision: ${input.operationId}`);
-      }
-    }
   });
 
   return result;
