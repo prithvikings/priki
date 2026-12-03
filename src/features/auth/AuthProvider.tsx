@@ -48,21 +48,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   useEffect(() => {
     let isMounted = true;
-    const supabase = getSupabaseClient();
+    let unsubscribe: (() => void) | undefined;
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      authEventReceived.current = true;
-      if (!isMounted) return;
-
-      setSession(nextSession);
-      setStatus(nextSession ? 'authenticated' : 'unauthenticated');
-      setInitializationError(null);
-    });
-
-    async function restoreSession() {
+    async function initializeAuth() {
       try {
+        const supabase = getSupabaseClient();
+        const {
+          data: { subscription },
+        } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+          authEventReceived.current = true;
+          if (!isMounted) return;
+
+          setSession(nextSession);
+          setStatus(nextSession ? 'authenticated' : 'unauthenticated');
+          setInitializationError(null);
+        });
+        unsubscribe = () => subscription.unsubscribe();
+
         const { data, error } = await supabase.auth.getSession();
         if (error) throw error;
 
@@ -84,11 +86,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
     }
 
-    void restoreSession();
+    void initializeAuth();
 
     return () => {
       isMounted = false;
-      subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, []);
 
