@@ -79,7 +79,10 @@ Daily question selection is based on a **shared couple timezone**. Both partners
 | [React Native Gesture Handler](https://docs.swmansion.com/react-native-gesture-handler/) | Gesture interactions |
 | [Expo Vector Icons](https://icons.expo.fyi/) | Iconography |
 | [Supabase JS](https://supabase.com/docs/reference/javascript/introduction) | Supabase client and Auth foundation |
-| [Expo SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/) | Local persistence and Supabase session storage |
+| [Expo SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/) | Local application persistence |
+| [Expo SecureStore](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/) | Device-protected Supabase session encryption key |
+| [AsyncStorage](https://react-native-async-storage.github.io/async-storage/) | Encrypted session payload persistence |
+| [Noble Ciphers](https://github.com/paulmillr/noble-ciphers) | AES-256-GCM authenticated session encryption |
 
 The repository includes a **Bun lockfile** (`bun.lock`), so Bun is the preferred package manager for this project.
 
