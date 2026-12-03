@@ -15,8 +15,8 @@ export interface PersistPickedMediaInput {
 }
 
 function safeExtension(fileName: string | null | undefined): string {
-  const extension = fileName?.split('.').pop()?.toLowerCase();
-  if (extension && /^[a-z0-9]{1,10}$/.test(extension)) return extension;
+  const match = fileName?.match(/\.([a-z0-9]{1,10})$/i);
+  if (match) return match[1].toLowerCase();
   return 'bin';
 }
 
