@@ -36,7 +36,7 @@ const sql = `
     recipient_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE RESTRICT,
     title TEXT NOT NULL DEFAULT '',
     body TEXT NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 1200),
-    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'scheduled', 'sent', 'delivered', 'opened', 'cancelled')),
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'scheduled', 'sent', 'delivered', 'opened')),
     scheduled_for TEXT,
     sent_at TEXT,
     delivered_at TEXT,
