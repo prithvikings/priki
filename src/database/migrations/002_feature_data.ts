@@ -45,7 +45,13 @@ const sql = `
     updated_at TEXT NOT NULL,
     version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
     CHECK (sender_id <> recipient_id),
-    CHECK ((status = 'scheduled' AND scheduled_for IS NOT NULL) OR (status <> 'scheduled' AND scheduled_for IS NULL))
+    CHECK ((status = 'scheduled' AND scheduled_for IS NOT NULL) OR (status <> 'scheduled' AND scheduled_for IS NULL)),
+    CHECK (
+      (status IN ('draft', 'scheduled') AND sent_at IS NULL AND delivered_at IS NULL AND opened_at IS NULL)
+      OR (status = 'sent' AND sent_at IS NOT NULL AND delivered_at IS NULL AND opened_at IS NULL)
+      OR (status = 'delivered' AND sent_at IS NOT NULL AND delivered_at IS NOT NULL AND opened_at IS NULL)
+      OR (status = 'opened' AND sent_at IS NOT NULL AND delivered_at IS NOT NULL AND opened_at IS NOT NULL)
+    )
   );
   CREATE INDEX love_notes_couple_created_idx ON love_notes(couple_id, created_at DESC);
   CREATE INDEX love_notes_recipient_status_idx ON love_notes(recipient_id, status, created_at DESC);
