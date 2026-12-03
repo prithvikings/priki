@@ -4,7 +4,7 @@ A cozy space for two, built for couples who want to feel a little closer even wh
 
 Priki is a mobile-first couples app prototype focused on small, meaningful interactions: daily conversations, love notes, shared memories, important dates, and little reminders of affection. It is built with **React Native**, **Expo**, **Expo Router**, and **TypeScript**.
 
-> **Project status:** Frontend prototype. The current implementation uses mock/demo data and in-memory React Context state. A production backend, authentication, partner pairing, cloud synchronization, and durable storage are not configured yet. Changes made during a session are not guaranteed to survive an app restart.
+> **Project status:** Frontend prototype. The current implementation uses mock/demo data and in-memory React Context state. The Supabase client and session persistence foundation are being introduced; interactive authentication, partner pairing, cloud synchronization, and production feature-data integration are not complete yet. Changes made during a session are not guaranteed to survive an app restart.
 
 ---
 
@@ -78,6 +78,8 @@ Daily question selection is based on a **shared couple timezone**. Both partners
 | [React Native Reanimated](https://docs.swmansion.com/react-native-reanimated/) | Animations |
 | [React Native Gesture Handler](https://docs.swmansion.com/react-native-gesture-handler/) | Gesture interactions |
 | [Expo Vector Icons](https://icons.expo.fyi/) | Iconography |
+| [Supabase JS](https://supabase.com/docs/reference/javascript/introduction) | Supabase client and Auth foundation |
+| [Expo SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/) | Local persistence and Supabase session storage |
 
 The repository includes a **Bun lockfile** (`bun.lock`), so Bun is the preferred package manager for this project.
 
@@ -105,7 +107,30 @@ cd priki
 bun install
 ```
 
-### 3. Start the development server
+### 3. Configure Supabase
+
+Copy `.env.example` to `.env` and set the Project URL and Publishable key from your Supabase dashboard:
+
+```bash
+cp .env.example .env
+```
+
+```dotenv
+EXPO_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+```
+
+The publishable key is safe to include in a client app when Row Level Security and least-privilege database policies are correctly configured. Never put a Supabase `service_role` key in an Expo `EXPO_PUBLIC_` variable or in the mobile app.
+
+### 4. Install the authentication dependencies
+
+```bash
+bun add @supabase/supabase-js react-native-url-polyfill
+```
+
+`expo-sqlite` is already part of this project and supplies the persistent `localStorage` adapter used by the Supabase client. The Bun lockfile will be updated when dependencies are installed. This is persistent SQLite-backed storage, **not encrypted storage**. Treat it as the initial development adapter; before production, decide and implement the app's at-rest protection strategy for refresh tokens rather than assuming SQLite encryption.
+
+### 5. Start the development server
 
 ```bash
 bun run start
@@ -196,8 +221,8 @@ The app uses Expo Router. Files inside `src/app/` define routes and layouts; reu
 ## Current Prototype Limitations
 
 The current repository is primarily a client-side prototype. Keep these limitations in mind when evaluating or extending it:
-- **No production backend:** The app does not currently connect to an API or database.
-- **No authentication or real pairing flow:** Couple members and identities are represented by demo data.
+- **Backend integration is incomplete:** A Supabase client foundation is present, but feature repositories are not yet connected to Supabase.
+- **No interactive authentication or real pairing flow yet:** The Supabase client can persist a session, but sign-up, sign-in, identity resolution, and pairing screens/flows are not implemented. Couple members and identities are still represented by demo data.
 - **In-memory state:** Feature providers use React state. User-created or edited data is not persisted to a database and may reset when the app reloads.
 - **Simulated partner activity:** Some partner responses and activities are demo interactions, not live communication with another device.
 - **No guaranteed push delivery:** The notification feature currently manages an in-app mock notification list; it is not a configured push-notification service.
