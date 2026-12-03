@@ -18,6 +18,9 @@ function assertOperation(input: SyncOperationInput): void {
 /**
  * Persists a feature mutation and its outbox record in the same SQLite
  * transaction. A failure in either write rolls back both writes.
+ *
+ * Callers must generate operationId once and retain it for retries. Reusing
+ * an ID is idempotent only when every immutable operation field matches.
  */
 export async function commitLocalMutation<T>(
   database: AppDatabase,
@@ -29,7 +32,9 @@ export async function commitLocalMutation<T>(
 
   await database.withTransactionAsync(async () => {
     result = await mutate({ database, now: input.createdAt });
-    await database.runAsync(
+
+    const serializedPayload = JSON.stringify(input.payload);
+    const inserted = await database.runAsync(
       `INSERT INTO sync_outbox (
         operation_id, entity_type, entity_id, operation, payload_json,
         base_version, status, attempt_count, created_at, updated_at
@@ -39,11 +44,34 @@ export async function commitLocalMutation<T>(
       input.entityType,
       input.entityId,
       input.operation,
-      JSON.stringify(input.payload),
+      serializedPayload,
       input.baseVersion ?? null,
       input.createdAt,
       input.createdAt,
     );
+
+    if (inserted.changes === 0) {
+      const existing = await database.getFirstAsync<Pick<
+        SyncOutboxRow,
+        'entity_type' | 'entity_id' | 'operation' | 'payload_json' | 'base_version' | 'created_at'
+      >>(
+        `SELECT entity_type, entity_id, operation, payload_json, base_version, created_at
+         FROM sync_outbox WHERE operation_id = ?;`,
+        input.operationId,
+      );
+
+      const matches = existing
+        && existing.entity_type === input.entityType
+        && existing.entity_id === input.entityId
+        && existing.operation === input.operation
+        && existing.payload_json === serializedPayload
+        && existing.base_version === (input.baseVersion ?? null)
+        && existing.created_at === input.createdAt;
+
+      if (!matches) {
+        throw new Error(`Outbox operation ID collision: ${input.operationId}`);
+      }
+    }
   });
 
   return result;
