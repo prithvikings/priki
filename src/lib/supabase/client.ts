@@ -1,20 +1,17 @@
 import 'react-native-url-polyfill/auto';
-import 'expo-sqlite/localStorage/install';
 
 import { AppState, Platform } from 'react-native';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+import { authStorage } from './auth-storage';
 import { getSupabaseConfig } from './config';
 
 let supabaseClient: SupabaseClient | null = null;
 let appStateSubscription: ReturnType<typeof AppState.addEventListener> | null = null;
 
 /**
- * Lazily creates one Supabase client.
- *
- * Expo SQLite's localStorage adapter is already backed by the SQLite package
- * used by Priki, and avoids placing auth tokens in the feature database or
- * implementing a fragile custom storage adapter.
+ * Lazily creates one Supabase client with encrypted native session persistence.
+ * The web platform uses browser localStorage through the storage adapter.
  */
 export function getSupabaseClient(): SupabaseClient {
   if (supabaseClient) {
@@ -31,7 +28,7 @@ export function getSupabaseClient(): SupabaseClient {
 
   supabaseClient = createClient(config.url, config.publishableKey, {
     auth: {
-      storage: globalThis.localStorage,
+      storage: authStorage,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
