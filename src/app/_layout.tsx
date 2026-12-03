@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colors } from "@/theme";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { authStorage } from "@/lib/supabase/auth-storage";
 import { NotesProvider } from "@/features/notes/NotesProvider";
 import { DailyUsProvider } from "@/features/daily-us/DailyUsProvider";
 import { MemoriesProvider } from "@/features/memories/MemoriesProvider";
@@ -16,6 +17,19 @@ export default function RootLayout() {
 
     async function verifySupabaseConnection() {
       try {
+        const storageTestKey = "__priki_auth_storage_check__";
+        const storageTestValue = "priki-secure-session-storage-check";
+
+        await authStorage.setItem(storageTestKey, storageTestValue);
+        const storedValue = await authStorage.getItem(storageTestKey);
+        await authStorage.removeItem(storageTestKey);
+
+        if (storedValue !== storageTestValue) {
+          throw new Error("Encrypted session storage round-trip verification failed.");
+        }
+
+        console.info("[Supabase] Encrypted session storage verified.");
+
         const supabase = getSupabaseClient();
         const { data, error } = await supabase.auth.getSession();
 
