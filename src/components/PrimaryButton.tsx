@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, type ViewStyle } from "react-native";
-import { colors, radius, spacing, typography } from "@/theme";
+import { colors, radius, spacing } from "@/theme";
 import { PrikiText } from "./PrikiText";
 
 type Props = {

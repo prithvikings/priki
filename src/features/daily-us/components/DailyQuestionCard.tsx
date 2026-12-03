@@ -11,7 +11,7 @@ export function DailyQuestionCard({ question, dateLabel }: { question: DailyQues
         <View style={styles.category}><Ionicons name="sparkles-outline" size={14} color={colors.accent}/><PrikiText variant="caption" style={styles.categoryText}>{question.category}</PrikiText></View>
         <PrikiText variant="caption" style={styles.date}>{dateLabel}</PrikiText>
       </View>
-      <PrikiText variant="overline" style={styles.eyebrow}>TODAY'S LITTLE MOMENT</PrikiText>
+      <PrikiText variant="overline" style={styles.eyebrow}>TODAY&apos;S LITTLE MOMENT</PrikiText>
       <PrikiText variant="display" style={styles.question}>{question.text}</PrikiText>
       <View style={styles.bottomLine}><Ionicons name="heart-outline" size={15} color={colors.accent}/><PrikiText variant="caption">One question. Two perspectives. A little more understanding.</PrikiText></View>
     </View>

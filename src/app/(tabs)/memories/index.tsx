@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { AppHeader, PrikiText, PrimaryButton, ScreenContainer, SurfaceCard } from "@/components";
 import { useMemories } from "@/features/memories/MemoriesProvider";
 import { MemoryCard } from "@/features/memories/components/MemoryCard";

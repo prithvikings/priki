@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -6,7 +6,7 @@ import { AppHeader, PrikiText, PrimaryButton, ScreenContainer, SecondaryButton, 
 import { useAffection } from "@/features/affection/AffectionProvider";
 import { colors, spacing } from "@/theme";
 export default function LoveJarScreen() {
- const router=useRouter(); const { reasons, pickReason, pickedReason }=useAffection(); const opacity=useRef(new Animated.Value(1)).current;
+ const router=useRouter(); const { reasons, pickReason, pickedReason }=useAffection(); const [opacity] = useState(() => new Animated.Value(1));
  const reveal=()=>{opacity.setValue(0);pickReason();Animated.timing(opacity,{toValue:1,duration:350,useNativeDriver:true}).start();};
  return <ScreenContainer contentStyle={styles.content}><AppHeader title="Reasons I Love You"/>
  <View style={styles.jar}><Ionicons name="heart-half-outline" size={44} color={colors.accent}/><PrikiText variant="caption" style={styles.jarLabel}>{reasons.length} little reasons, kept close</PrikiText></View>
