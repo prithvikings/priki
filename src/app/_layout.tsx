@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { colors } from "@/theme";
 import { AuthProvider } from "@/features/auth";
 import { IdentityProvider } from "@/features/identity";
+import { RelationshipProvider } from "@/features/relationship";
 import { NotificationsProvider } from "@/features/notifications/NotificationsProvider";
 import { NotesProvider } from "@/features/notes/NotesProvider";
 import { DatesProfileProvider } from "@/features/dates-profile/DatesProfileProvider";
@@ -14,6 +15,7 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <IdentityProvider>
+        <RelationshipProvider>
         <NotificationsProvider>
           <NotesProvider>
             <DatesProfileProvider>
@@ -36,6 +38,7 @@ export default function RootLayout() {
             </DatesProfileProvider>
           </NotesProvider>
         </NotificationsProvider>
+        </RelationshipProvider>
       </IdentityProvider>
     </AuthProvider>
   );
