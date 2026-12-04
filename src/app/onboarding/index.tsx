@@ -10,7 +10,7 @@ import { colors, radius, spacing } from '@/theme';
 
 export default function OnboardingScreen() {
   const { status: authStatus, signOut } = useAuth();
-  const { profile, status: identityStatus } = useIdentity();
+  const { profile, status: identityStatus, refreshProfile } = useIdentity();
   const { status: relationshipStatus, relationship, error, refreshRelationship } = useRelationship();
   const [busy, setBusy] = useState(false);
 
@@ -29,7 +29,7 @@ export default function OnboardingScreen() {
       <ScreenContainer contentStyle={styles.content}>
         <PrikiText variant="display" style={styles.title}>A little pause</PrikiText>
         <PrikiText style={styles.body}>{error ?? 'We could not load your account details.'}</PrikiText>
-        <PrimaryButton title="Try again" onPress={() => void refreshRelationship()} />
+        <PrimaryButton title="Try again" onPress={() => void (identityStatus === 'error' ? refreshProfile() : refreshRelationship())} />
         <SecondaryButton title="Sign out" onPress={() => void signOut()} />
       </ScreenContainer>
     );
