@@ -35,57 +35,86 @@ interface IdentityProviderProps {
   children: ReactNode;
 }
 
+function toIdentityError(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : 'Unable to load your Priki profile. Please try again.';
+}
+
 export function IdentityProvider({ children }: IdentityProviderProps) {
   const { user, status: authStatus } = useAuth();
   const userId = user?.id ?? null;
   const [identityState, setIdentityState] = useState<IdentityState | null>(null);
   const requestId = useRef(0);
 
-  const loadProfile = useCallback(async (targetUserId: string) => {
+  useEffect(() => {
+    const currentRequestId = ++requestId.current;
+    let cancelled = false;
+
+    if (authStatus === 'authenticated' && userId) {
+      const targetUserId = userId;
+
+      async function resolveIdentity() {
+        try {
+          const profile = await getProfile(targetUserId);
+          if (cancelled || requestId.current !== currentRequestId) return;
+
+          setIdentityState({
+            userId: targetUserId,
+            profile,
+            status: 'ready',
+            error: null,
+          });
+        } catch (error) {
+          if (cancelled || requestId.current !== currentRequestId) return;
+
+          setIdentityState({
+            userId: targetUserId,
+            profile: null,
+            status: 'error',
+            error: toIdentityError(error),
+          });
+        }
+      }
+
+      void resolveIdentity();
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authStatus, userId]);
+
+  const refreshProfile = useCallback(async () => {
+    if (!userId || authStatus !== 'authenticated') return;
+
+    const targetUserId = userId;
     const currentRequestId = ++requestId.current;
 
     try {
-      const nextProfile = await getProfile(targetUserId);
+      const profile = await getProfile(targetUserId);
       if (requestId.current !== currentRequestId) return;
 
       setIdentityState({
         userId: targetUserId,
-        profile: nextProfile,
+        profile,
         status: 'ready',
         error: null,
       });
-    } catch (loadError) {
+    } catch (error) {
       if (requestId.current !== currentRequestId) return;
 
       setIdentityState({
         userId: targetUserId,
         profile: null,
         status: 'error',
-        error:
-          loadError instanceof Error
-            ? loadError.message
-            : 'Unable to load your Priki profile. Please try again.',
+        error: toIdentityError(error),
       });
     }
-  }, []);
+  }, [authStatus, userId]);
 
-  useEffect(() => {
-    // Invalidate in-flight requests whenever the authenticated identity changes.
-    requestId.current += 1;
-
-    if (authStatus === 'authenticated' && userId) {
-      void loadProfile(userId);
-    }
-  }, [authStatus, userId, loadProfile]);
-
-  const refreshProfile = useCallback(async () => {
-    if (!userId || authStatus !== 'authenticated') return;
-    await loadProfile(userId);
-  }, [authStatus, loadProfile, userId]);
-
-  // Key the cached result by user ID. This immediately hides a previous user's
-  // profile on sign-out or account switch without synchronously setting state
-  // inside an effect.
+  // Key the cached result by user ID so a previous account's profile is never
+  // exposed after sign-out or an account switch.
   const currentState =
     authStatus === 'authenticated' && userId && identityState?.userId === userId
       ? identityState
