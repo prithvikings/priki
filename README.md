@@ -222,7 +222,7 @@ const { user, status, signUp, signIn, signOut } = useAuth();
 
 Registration passes `display_name` in user metadata. The existing database trigger creates the corresponding `public.profiles` row; the client must not insert a second profile. When email confirmation is enabled in Supabase, registration may return without a session and `requiresEmailConfirmation` will be true.
 
-This checkpoint deliberately does not add login/register screens or route guards. Those belong to later checkpoints after identity and relationship resolution are implemented.
+The authentication screen is available at `/auth` and supports email/password sign-in and registration. If email confirmation is enabled in Supabase, the screen explains that the user must verify their email before signing in.
 
 ### Identity and relationship resolution
 
@@ -252,7 +252,7 @@ Relationship resolution is read-only. It never creates a couple, accepts an invi
 
 The current repository is primarily a client-side prototype. Keep these limitations in mind when evaluating or extending it:
 - **Backend integration is incomplete:** Authentication is connected to Supabase, but feature repositories are not yet connected to Supabase.
-- **Authentication UI and identity resolution are not complete:** The auth service supports email/password registration, sign-in, local sign-out, and session restoration. The app does not yet expose registration/login screens or resolve the authenticated user to their database profile and active relationship. Couple members and identities are still represented by demo data.
+- **Pairing actions are not implemented yet:** Authentication screens, profile resolution, relationship resolution, and route protection are in place. An authenticated user without an active couple is routed to the onboarding screen. Couple creation and invitation acceptance remain a subsequent implementation step; onboarding does not create a couple automatically.
 - **In-memory state:** Feature providers use React state. User-created or edited data is not persisted to a database and may reset when the app reloads.
 - **Simulated partner activity:** Some partner responses and activities are demo interactions, not live communication with another device.
 - **No guaranteed push delivery:** The notification feature currently manages an in-app mock notification list; it is not a configured push-notification service.
