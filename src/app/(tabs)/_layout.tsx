@@ -22,10 +22,11 @@ export default function TabsLayout() {
   const { status: identityStatus } = useIdentity();
   const { status: relationshipStatus } = useRelationship();
 
-  if (authStatus === "initializing" || identityStatus === "loading" || identityStatus === "idle" || relationshipStatus === "loading" || relationshipStatus === "idle") {
+  if (authStatus === "initializing") return <LoadingScreen />;
+  if (authStatus !== "authenticated") return <Redirect href="/auth" />;
+  if (identityStatus === "loading" || identityStatus === "idle" || relationshipStatus === "loading" || relationshipStatus === "idle") {
     return <LoadingScreen />;
   }
-  if (authStatus !== "authenticated") return <Redirect href="/auth" />;
   if (identityStatus === "error" || relationshipStatus === "error") {
     return (
       <View style={styles.guard}>
