@@ -31,6 +31,8 @@ export default function RootLayout() {
                         }}
                       >
                         <Stack.Screen name="(tabs)" />
+                      <Stack.Screen name="auth/index" />
+                      <Stack.Screen name="onboarding/index" />
                       </Stack>
                     </AffectionProvider>
                   </MemoriesProvider>
