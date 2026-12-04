@@ -1,7 +1,11 @@
-import { Tabs } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { Tabs, Redirect } from "expo-router";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TabIcon, type TabIconName } from "@/components/TabIcon";
+import { PrikiText } from "@/components";
+import { useAuth } from "@/features/auth";
+import { useIdentity } from "@/features/identity";
+import { useRelationship } from "@/features/relationship";
 import { colors, radius, spacing, typography } from "@/theme";
 
 const tabs: { name: string; title: string; icon: TabIconName }[] = [
@@ -14,6 +18,24 @@ const tabs: { name: string; title: string; icon: TabIconName }[] = [
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const { status: authStatus } = useAuth();
+  const { status: identityStatus } = useIdentity();
+  const { status: relationshipStatus } = useRelationship();
+
+  if (authStatus === "initializing" || identityStatus === "loading" || identityStatus === "idle" || relationshipStatus === "loading" || relationshipStatus === "idle") {
+    return <LoadingScreen />;
+  }
+  if (authStatus !== "authenticated") return <Redirect href="/auth" />;
+  if (identityStatus === "error" || relationshipStatus === "error") {
+    return (
+      <View style={styles.guard}>
+        <PrikiText variant="h2">We couldn't load your account</PrikiText>
+        <PrikiText style={styles.guardText}>Check your connection and try again. Your data has not been changed.</PrikiText>
+      </View>
+    );
+  }
+  if (relationshipStatus !== "paired") return <Redirect href="/onboarding" />;
+
   return (
     <Tabs screenOptions={{
       headerShown: false,
@@ -45,6 +67,15 @@ export default function TabsLayout() {
   );
 }
 
+function LoadingScreen() {
+  return (
+    <View style={styles.guard}>
+      <ActivityIndicator color={colors.accent} />
+      <PrikiText variant="caption">Checking your Priki account…</PrikiText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   bar: {
     height: 76,
@@ -65,4 +96,6 @@ const styles = StyleSheet.create({
   label: { ...typography.tab, marginTop: 1, marginBottom: 1 },
   item: { paddingTop: 0, flex: 1, minWidth: 0 },
   hiddenItem: { display: "none" },
+  guard: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing["2xl"], backgroundColor: colors.background },
+  guardText: { color: colors.textSecondary, textAlign: "center" },
 });
