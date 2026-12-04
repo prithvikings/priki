@@ -44,13 +44,6 @@ export function IdentityProvider({ children }: IdentityProviderProps) {
   const loadProfile = useCallback(async (targetUserId: string) => {
     const currentRequestId = ++requestId.current;
 
-    setIdentityState({
-      userId: targetUserId,
-      profile: null,
-      status: 'loading',
-      error: null,
-    });
-
     try {
       const nextProfile = await getProfile(targetUserId);
       if (requestId.current !== currentRequestId) return;
