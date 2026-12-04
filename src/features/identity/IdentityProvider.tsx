@@ -22,6 +22,13 @@ interface IdentityContextValue {
   refreshProfile: () => Promise<void>;
 }
 
+interface IdentityState {
+  userId: string;
+  profile: Profile | null;
+  status: Exclude<IdentityStatus, 'idle'>;
+  error: string | null;
+}
+
 const IdentityContext = createContext<IdentityContextValue | undefined>(undefined);
 
 interface IdentityProviderProps {
@@ -31,32 +38,41 @@ interface IdentityProviderProps {
 export function IdentityProvider({ children }: IdentityProviderProps) {
   const { user, status: authStatus } = useAuth();
   const userId = user?.id ?? null;
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [status, setStatus] = useState<IdentityStatus>('idle');
-  const [error, setError] = useState<string | null>(null);
+  const [identityState, setIdentityState] = useState<IdentityState | null>(null);
   const requestId = useRef(0);
 
   const loadProfile = useCallback(async (targetUserId: string) => {
     const currentRequestId = ++requestId.current;
-    setStatus('loading');
-    setError(null);
+
+    setIdentityState({
+      userId: targetUserId,
+      profile: null,
+      status: 'loading',
+      error: null,
+    });
 
     try {
       const nextProfile = await getProfile(targetUserId);
       if (requestId.current !== currentRequestId) return;
 
-      setProfile(nextProfile);
-      setStatus('ready');
+      setIdentityState({
+        userId: targetUserId,
+        profile: nextProfile,
+        status: 'ready',
+        error: null,
+      });
     } catch (loadError) {
       if (requestId.current !== currentRequestId) return;
 
-      setProfile(null);
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : 'Unable to load your Priki profile. Please try again.',
-      );
-      setStatus('error');
+      setIdentityState({
+        userId: targetUserId,
+        profile: null,
+        status: 'error',
+        error:
+          loadError instanceof Error
+            ? loadError.message
+            : 'Unable to load your Priki profile. Please try again.',
+      });
     }
   }, []);
 
@@ -64,21 +80,9 @@ export function IdentityProvider({ children }: IdentityProviderProps) {
     // Invalidate in-flight requests whenever the authenticated identity changes.
     requestId.current += 1;
 
-    if (authStatus === 'initializing') {
-      setProfile(null);
-      setError(null);
-      setStatus('idle');
-      return;
+    if (authStatus === 'authenticated' && userId) {
+      void loadProfile(userId);
     }
-
-    if (!userId) {
-      setProfile(null);
-      setError(null);
-      setStatus('idle');
-      return;
-    }
-
-    void loadProfile(userId);
   }, [authStatus, userId, loadProfile]);
 
   const refreshProfile = useCallback(async () => {
@@ -86,15 +90,28 @@ export function IdentityProvider({ children }: IdentityProviderProps) {
     await loadProfile(userId);
   }, [authStatus, loadProfile, userId]);
 
+  // Key the cached result by user ID. This immediately hides a previous user's
+  // profile on sign-out or account switch without synchronously setting state
+  // inside an effect.
+  const currentState =
+    authStatus === 'authenticated' && userId && identityState?.userId === userId
+      ? identityState
+      : null;
+
+  const status: IdentityStatus =
+    authStatus !== 'authenticated' || !userId
+      ? 'idle'
+      : currentState?.status ?? 'loading';
+
   const value = useMemo<IdentityContextValue>(
     () => ({
-      profile,
+      profile: currentState?.profile ?? null,
       status,
       isLoading: status === 'loading',
-      error,
+      error: currentState?.error ?? null,
       refreshProfile,
     }),
-    [profile, status, error, refreshProfile],
+    [currentState, status, refreshProfile],
   );
 
   return <IdentityContext.Provider value={value}>{children}</IdentityContext.Provider>;
