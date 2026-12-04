@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -139,7 +139,7 @@ export default function AuthScreen() {
 function Field({
   label,
   ...props
-}: React.ComponentProps<typeof TextInput> & { label: string }) {
+}: ComponentProps<typeof TextInput> & { label: string }) {
   return (
     <View style={styles.field}>
       <PrikiText variant="caption" style={styles.fieldLabel}>{label}</PrikiText>
