@@ -224,6 +224,21 @@ Registration passes `display_name` in user metadata. The existing database trigg
 
 This checkpoint deliberately does not add login/register screens or route guards. Those belong to later checkpoints after identity and relationship resolution are implemented.
 
+### Identity and relationship resolution
+
+The authenticated user is resolved to the database-created profile through `useIdentity()`. After the profile is ready, `RelationshipProvider` resolves the user's current relationship through the existing `couple_members` and `couples` tables.
+
+The `useRelationship()` hook exposes:
+- `loading` while authentication/profile/relationship resolution is in progress.
+- `paired` with the active couple and its active member IDs.
+- `unpaired` when there is no active couple and no archived relationship history.
+- `archived` when there is no active couple but archived relationship history exists.
+- `error` when profile or relationship resolution fails.
+- `history` on the resolution result, retaining prior memberships for historical context.
+- `refreshRelationship()` to explicitly reload relationship state after a pairing action.
+
+Relationship resolution is read-only. It never creates a couple, accepts an invitation, or changes membership. Those actions must be explicit user-initiated operations through the existing database RPCs. A user with ended membership history but no archived couple is reported as unpaired while their history remains available.
+
 ### Architecture Notes
 - **Routes:** Expo Router maps files in `src/app/` to screens and nested layouts.
 - **Shared UI:** Reusable components such as headers, avatars, buttons, cards, and screen containers are in `src/components/`.
